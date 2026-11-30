@@ -89,8 +89,7 @@ OMS/
 │   ├── app/
 │   │   ├── Enums/            (TenantStatus, SubscriptionStatus, OrderStatus, DiscountType, InventoryTxnType …)
 │   │   ├── Models/
-│   │   │   ├── Platform/     (PlatformUser, Tenant, SubscriptionPlan, Subscription, SubscriptionPayment, SubscriptionHistory, AppRelease)
-│   │   │   └── Tenant/       (User, Product, ProductCategory, ProductBarcode, Customer, Order, OrderItem, InventoryTransaction, Invoice, PaymentRecord, TenantSetting, ActivityLog)
+│   │   │   (flat namespace App\Models — platform + tenant models; tenant models use BelongsToTenant)
 │   │   ├── Tenancy/          (TenantContext, BelongsToTenant trait, TenantScope)
 │   │   ├── Services/         (PricingService, OrderService, InventoryService, SubscriptionService, TenantAccessService, InvoiceService, NumberSequenceService, PlanLimitService)
 │   │   ├── Http/
@@ -220,14 +219,14 @@ The APK sends an `Idempotency-Key` header with order submission, so a retry afte
 ### Backend (Composer)
 | Package | Purpose |
 |---|---|
-| `laravel/framework` (latest stable, pinned at install) | Core |
+| `laravel/framework` 13.44 | Core |
 | `laravel/sanctum` | Token auth for the APK (expiring personal access tokens) |
-| `filament/filament` (latest stable, pinned at install) | Admin + Business panels, tables, forms, widgets |
+| `filament/filament` 5.12 | Admin + Business panels, tables, forms, widgets |
 | `spatie/laravel-permission` (teams mode, team = tenant) | Tenant-scoped roles and permissions |
 | `barryvdh/laravel-dompdf` | Invoice PDFs (pure PHP, no binaries on the VPS) |
 | `maatwebsite/excel` | Two-sheet order Excel export |
-| `brick/math` (ships with Laravel) | Exact decimal arithmetic in PricingService |
-| `pestphp/pest` (dev) | Automated tests |
+| `brick/math` 1.0 (ships with Laravel) | Exact decimal arithmetic (pricing, stock) |
+| `phpunit/phpunit` 12 (dev, ships with Laravel) | Automated tests (kept instead of Pest — no extra dependency) |
 | `spatie/laravel-backup` (Stage 3) | DB + storage backups |
 
 ### Mobile (pub)

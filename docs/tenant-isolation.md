@@ -28,6 +28,19 @@ auth (sanctum | web | platform)
 6. **Filament Business Panel**: resources query through scoped models. Navigation and authorisation use permissions.
 7. **Super Admin** uses a separate guard and panel. Platform code that must cross tenants calls `Model::withoutGlobalScope(TenantScope::class)` explicitly, and only inside `App\Filament\Admin` / platform services (enforced by an architecture test).
 
+## Implementation (Stage 1A)
+| Piece | File |
+|---|---|
+| Request-scoped context (`set`, `bypass`, `runAs`, platform mode) | `backend/app/Tenancy/TenantContext.php` |
+| Fail-closed global scope | `backend/app/Tenancy/TenantScope.php` |
+| Model trait (stamp tenant_id, block cross-tenant writes / tenant_id changes) | `backend/app/Tenancy/BelongsToTenant.php` |
+| Auth lookups before the tenant is known (session user / API token owner) | `backend/app/Tenancy/TenantUserProvider.php`, `backend/app/Models/PersonalAccessToken.php` |
+| Tenant from the logged-in user | `backend/app/Http/Middleware/ResolveTenant.php` (persistent for Livewire) |
+| Super Admin platform mode | `backend/app/Http/Middleware/EnterPlatformContext.php` |
+| Tenant-bound login | `backend/app/Filament/Business/Pages/Auth/Login.php` |
+
+Mass assignment: `tenant_id` is never fillable. Order, ledger, payment and invoice models allow no mass assignment at all (`$guarded = ['*']`).
+
 ## Login & tenant identification (approved)
 Usernames/emails/mobiles are unique **per tenant**, so login = **Business Code + (mobile | email | username) + password**. Email and mobile are optional, so an employee can have a username only. The APK remembers the business code after the first login (not a security mechanism: the server still resolves the tenant from the user record).
 

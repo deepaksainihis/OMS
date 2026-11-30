@@ -30,4 +30,23 @@ docs/      Specification, architecture and progress
 ## Requirements (development)
 PHP 8.3 (with `intl`, `pdo_mysql`, `gd`, `zip`, `bcmath`), Composer 2, MySQL 8, Node 20+, Flutter (stable), JDK 17, Android SDK.
 
-Setup instructions will be added as each part is created.
+## Backend setup (local)
+```bash
+# 1. Start MySQL 8 (port 3307 on the dev machine)
+D:\mysql8\start-mysql.bat
+
+# 2. Install and configure (use PHP 8.3)
+cd backend
+composer install
+cp .env.example .env          # set DB_HOST/DB_PORT/DB_DATABASE/DB_USERNAME/DB_PASSWORD
+php artisan key:generate
+
+# 3. Create schema + data (OMS_DEMO_MODE=true also loads the demo businesses)
+php artisan migrate:fresh --seed
+
+# 4. Run
+php artisan serve             # http://127.0.0.1:8000/admin  and  /business
+php artisan test              # uses the oms_testing database
+```
+
+Demo logins are listed in [docs/progress.md](docs/progress.md). They are for local demos only.
