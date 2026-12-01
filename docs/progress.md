@@ -41,12 +41,24 @@
   - Packaging produced CRLF line endings (now forced to LF).
   - The document root inherited a restrictive umask, so CSS/JS returned 404. The deploy script now sets `umask 022` and fixes permissions.
 
+**First production APK (2026-12-02):** **OMS 1.0.4 (code 5)** is published with `deploy/scripts/release-apk.ps1`, with no manual upload:
+- Package `com.sdcreativetech.oms`, signed with the owner's release key, HTTPS only, 68.5 MB.
+- The server copy's SHA-256 matches the build.
+- `/api/v1/app/version` reports 1.0.4.
+- The download needs a business login (anonymous requests redirect to the login page; there is no public file path).
+
+Fixed along the way:
+- The *Activity log* pages crashed (Filament closure parameter names).
+- Expected business-rule exceptions were written to the error log.
+- `create-release-key.ps1`: non-ASCII characters broke it under PowerShell 5.1; the password is now verified against the keystore and escaped for `.properties` (a `\` broke signing).
+- `release-apk.ps1`: a regex was damaged by an edit.
+
 **Open:**
 1. Cron job in the panel.
 2. Restore-check database `sdcreati1_omsrestore`.
 3. SMTP settings.
-4. Signed production APK, built with the owner's key and uploaded under *App releases*.
-5. Change the SSH and DB passwords that were shared in chat.
+4. Change the SSH and DB passwords that were shared in chat.
+5. Back up the release keystore.
 
 ### 2026-12-01 — App 1.0.2 / 1.0.3: invoices and after-sale actions in the app (requested before Stage 3)
 - **1.0.2 Share invoice:** order success and order detail screens download the invoice PDF and open the Android share sheet (WhatsApp, email, print). Shown only with `invoices.view` and the plan feature `invoice`; the API session now includes plan `features`. Packages: `share_plus`, `path_provider`.
