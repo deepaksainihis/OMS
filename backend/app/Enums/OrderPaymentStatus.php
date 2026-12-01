@@ -10,6 +10,7 @@ enum OrderPaymentStatus: string implements HasColor, HasLabel
     case Unpaid = 'unpaid';
     case PartiallyPaid = 'partially_paid';
     case Paid = 'paid';
+    case Refunded = 'refunded'; // cancelled / fully returned and the money was given back
 
     public function getLabel(): string
     {
@@ -17,6 +18,7 @@ enum OrderPaymentStatus: string implements HasColor, HasLabel
             self::Unpaid => 'Unpaid',
             self::PartiallyPaid => 'Partially paid',
             self::Paid => 'Paid',
+            self::Refunded => 'Refunded',
         };
     }
 
@@ -26,6 +28,7 @@ enum OrderPaymentStatus: string implements HasColor, HasLabel
             self::Unpaid => 'danger',
             self::PartiallyPaid => 'warning',
             self::Paid => 'success',
+            self::Refunded => 'gray',
         };
     }
 }

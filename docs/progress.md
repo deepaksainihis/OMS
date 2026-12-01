@@ -1,6 +1,39 @@
 # Progress Log
 
-## Current stage: **Stage 1B (Super Admin Portal) complete → next: Stage 1C (Business Portal)**
+## Current stage: **Stage 1C (Business Portal) complete → next: Stage 1D (Android app + API)**
+
+### 2026-12-01 — Stage 1C: Business Portal ✅
+**Order engine (shared by the portal and the upcoming API/APK)**
+| Service | Responsibility |
+|---|---|
+| `Pricing\PricingService` | Implements the calculation in `architecture.md` §5: line and order discounts (fixed / %, limits), proportional order-discount allocation (remainder to the largest line), tax-exclusive / inclusive, GST CGST+SGST vs IGST (customer state ≠ business state), standard VAT, rounding to currency minor units (0/2/3), optional round-off |
+| `Orders\OrderService` | `quote()` (cart preview) and `place()`: one transaction with product rows locked in id order, aggregated stock check, server pricing, item snapshots, ledger "sale" entries, payments, idempotency key. `cancel()`: restocks everything and refunds what was paid |
+| `Orders\PaymentService` | Cash / cheque (number + bank + date, **pending until cleared**, can bounce) / online (channel + reference). No overpayment, refunds ≤ paid; derives Unpaid / Partially paid / Paid / **Refunded** |
+| `Orders\ReturnService` | Partial or full returns (qty ≤ remaining), pro-rata refund from stored line values (last units take the exact remainder; round-off goes with the final return), restock or not (damaged), optional refund payment |
+
+**Business Portal (`/business`)** — every screen checks **permissions** (not role names); records of other businesses return 404.
+| Area | What it does |
+|---|---|
+| Dashboard | Setup reminder; today's and this month's sales (net of returns, excluding cancelled), orders, products (+ low stock), customers, employees, stock value at cost; recent orders; low-stock list with an inline "Adjust stock" action |
+| Catalog | Products: SKU unique per business, category, unit (decimal units), tax rate, HSN, cost/selling price, alert level, multiple barcodes/QR codes (unique per business), image, opening stock through the ledger, plan product limit (create + reactivate), tabs (active / low stock / inactive), search by name/SKU/barcode, view page with stock movement history, adjust stock (add / deduct / counted). Categories (delete only when empty). Stock movements ledger with filters |
+| Sales | Orders: list (tabs: today, payment due, with returns, cancelled; filters by date range, customer, employee, status, payment); sales employees see only their own orders. Order page: snapshot items, amounts with the GST breakdown, payments & refunds, returns; actions: record payment, return items (per-line qty, restock toggle, refund method), cancel (with refund), cheque cleared / bounced. Customers: CRUD (state + GSTIN for IGST), purchase total, order history; the walk-in customer is protected |
+| Team | Employees: create/edit with role, unique username/mobile/email per business, reset password (signs out of the app), activate/deactivate, employee limit shown and enforced. Roles & permissions: edit each role's permissions by area, create custom roles; owner and guest roles are locked |
+| Settings | Business settings / first-time setup: contact details, state (GST), timezone, **currency (locked after the first order)**, tax mode, GSTIN/VAT no., tax-inclusive prices, round-off, discount limits, **guest mode + PIN** (if the plan allows), invoice footer. Tax rates. Subscription (read-only plan, period, payments) |
+| Download app | Latest APK (private download for signed-in users) + sign-in instructions with the business code |
+
+**Demo data** now includes orders for SHARMA (split cash+UPI, inter-state IGST B2B with a pending cheque, partial return with card refund, cancelled + refunded, unpaid) and GREEN (kg/litre items, VAT-inclusive AED, partial bank transfer).
+
+**Fixes found along the way**
+- Cancelling an order recalculated the payment status before the status changed. It now shows **Refunded**.
+- Unauthenticated web requests now redirect to the correct portal login (previously a 500 "Route [login] not defined").
+- Return form: the maximum quantity is now taken from the order item, not a display-only field.
+
+**Tests:** 84 passed (363 assertions). New in this stage: 16 pricing cases (hand-calculated GST/IGST/VAT/allocation/round-off/currency decimals/invalid discounts), 9 order lifecycle tests (snapshots, rollback on insufficient stock, cross-tenant product/customer rejected, idempotency, permissions and guest rules, payment reference rules, cheque clearing, cancellation, partial → full return with exact refunds), and 8 Business Portal tests (all pages render, other businesses' records 404, sales employee restrictions and own-orders only, product creation with opening stock + duplicate SKU + plan limit, employee creation + limit, payment/return/cancel from the order page, settings guest mode + currency lock, APK download auth).
+
+**Deferred (per roadmap)**
+- Invoice PDF and Excel export → Stage 2.
+- Product import → Stage 2 (plan feature exists).
+- True parallel-request overselling test → Stage 2/3 (row locking is in place).
 
 ### 2026-12-01 — Stage 1B: Super Admin Portal ✅
 **Built (`/admin`)**

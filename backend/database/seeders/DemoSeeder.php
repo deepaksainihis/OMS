@@ -8,6 +8,7 @@ use App\Enums\RecordStatus;
 use App\Enums\SubscriptionPaymentMethod;
 use App\Enums\TaxMode;
 use App\Models\Customer;
+use App\Models\Order;
 use App\Models\PlatformUser;
 use App\Models\Product;
 use App\Models\ProductBarcode;
@@ -19,6 +20,8 @@ use App\Models\Tenant;
 use App\Models\TenantSetting;
 use App\Models\User;
 use App\Services\InventoryService;
+use App\Services\Orders\OrderService;
+use App\Services\Orders\ReturnService;
 use App\Services\SubscriptionService;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\TenantContext;
@@ -101,7 +104,77 @@ class DemoSeeder extends Seeder
             Customer::query()->create(['name' => 'Anil Deshmukh', 'mobile' => '9822000001', 'state' => 'Maharashtra', 'status' => RecordStatus::Active]);
             Customer::query()->create(['name' => 'Meera Joshi', 'mobile' => '9822000002', 'email' => 'meera@example.test', 'state' => 'Maharashtra', 'status' => RecordStatus::Active]);
             Customer::query()->create(['name' => 'TechZone Retail (Goa)', 'mobile' => '9822000003', 'state' => 'Goa', 'tax_id' => '30AAACT1234K1Z2', 'notes' => 'B2B — inter-state (IGST)', 'status' => RecordStatus::Active]);
+
+            $this->sharmaOrders();
         });
+    }
+
+    /** Realistic order history: discounts, split payments, IGST, pending cheque, a return and a cancellation. */
+    private function sharmaOrders(): void
+    {
+        $priya = User::query()->where('username', 'priya')->firstOrFail();
+        $rahul = User::query()->where('username', 'rahul')->firstOrFail();
+        $p = fn (string $sku) => Product::query()->where('sku', $sku)->value('id');
+        $c = fn (string $name) => Customer::query()->where('name', $name)->value('id');
+
+        $this->order($priya, 3, [
+            'customer_id' => $c('Anil Deshmukh'),
+            'items' => [['product_id' => $p('MOB-SAM-A15'), 'quantity' => 1], ['product_id' => $p('ACC-TG-A15'), 'quantity' => 1, 'discount_type' => 'percentage', 'discount_value' => 50]],
+            'payments' => [['method' => 'cash', 'amount' => '5000'], ['method' => 'online', 'channel' => 'upi', 'reference' => 'UPI-31245678901', 'amount' => '12816']],
+        ]);
+        $this->order($priya, 2, [
+            'items' => [['product_id' => $p('ACC-CBL-C1M'), 'quantity' => 2], ['product_id' => $p('ACC-CHG-25W'), 'quantity' => 1]],
+            'payments' => [['method' => 'cash', 'amount' => '1648']],
+        ]);
+        // Inter-state B2B (IGST), pending cheque, order discount
+        $this->order($rahul, 1, [
+            'customer_id' => $c('TechZone Retail (Goa)'),
+            'items' => [['product_id' => $p('AUD-BUD-PRO'), 'quantity' => 5], ['product_id' => $p('AUD-SPK-MINI'), 'quantity' => 2]],
+            'order_discount_type' => 'percentage', 'order_discount_value' => 5,
+            'payments' => [['method' => 'cheque', 'reference' => '004512', 'cheque_bank' => 'HDFC Bank', 'cheque_date' => now()->toDateString(), 'amount' => '13000']],
+        ]);
+        // Partially returned
+        $returned = $this->order($priya, 1, [
+            'customer_id' => $c('Meera Joshi'),
+            'items' => [['product_id' => $p('MOB-RED-13C'), 'quantity' => 1], ['product_id' => $p('AUD-BUD-PRO'), 'quantity' => 2]],
+            'payments' => [['method' => 'online', 'channel' => 'card', 'reference' => 'CARD-7781-2231', 'amount' => '16516']],
+        ]);
+        app(ReturnService::class)->create($returned, [['order_item_id' => $returned->items->firstWhere('sku', 'AUD-BUD-PRO')->id, 'quantity' => 1, 'restock' => true]],
+            $rahul, 'Left earbud not charging', ['method' => 'online', 'channel' => 'card', 'reference' => 'CARD-REFUND-0091']);
+        // Cancelled
+        $cancelled = $this->order($priya, 0, ['items' => [['product_id' => $p('ACC-CHG-25W'), 'quantity' => 2]], 'payments' => [['method' => 'cash', 'amount' => '2122']]]);
+        app(OrderService::class)->cancel($cancelled, $rahul, 'Customer bought a different model');
+        // Today, unpaid
+        $this->order($priya, 0, ['customer_id' => $c('Anil Deshmukh'), 'items' => [['product_id' => $p('ACC-CBL-C1M'), 'quantity' => 3]]]);
+    }
+
+    private function greenOrders(): void
+    {
+        $sara = User::query()->where('username', 'sara')->firstOrFail();
+        $p = fn (string $sku) => Product::query()->where('sku', $sku)->value('id');
+
+        $this->order($sara, 2, [
+            'items' => [['product_id' => $p('VEG-TOM'), 'quantity' => '1.250'], ['product_id' => $p('FRU-BAN'), 'quantity' => '0.800'], ['product_id' => $p('DRY-MILK'), 'quantity' => '2']],
+            'payments' => [['method' => 'cash', 'amount' => '21.78']],
+        ]);
+        $this->order($sara, 0, [
+            'customer_id' => Customer::query()->where('name', 'Karama Café')->value('id'),
+            'items' => [['product_id' => $p('STP-RICE-BAS'), 'quantity' => '25'], ['product_id' => $p('STP-OIL-OLV1'), 'quantity' => 4]],
+            'order_discount_type' => 'fixed', 'order_discount_value' => '15',
+            'payments' => [['method' => 'online', 'channel' => 'bank_transfer', 'reference' => 'FAB-TRX-55120', 'amount' => '200']],
+        ]);
+    }
+
+    /** Places an order through OrderService (the real workflow), then back-dates it for demo history. */
+    private function order(User $by, int $daysAgo, array $input): Order
+    {
+        $order = app(OrderService::class)->place($input, $by);
+
+        if ($daysAgo > 0) {
+            $order->forceFill(['created_at' => now()->subDays($daysAgo)->setTime(11 + $daysAgo, 15)])->saveQuietly();
+        }
+
+        return $order;
     }
 
     private function seedGreen(PlatformUser $admin, SubscriptionPlan $plan): void
@@ -141,6 +214,8 @@ class DemoSeeder extends Seeder
 
             Customer::query()->create(['name' => 'Hassan Ali', 'mobile' => '+971551111111', 'status' => RecordStatus::Active]);
             Customer::query()->create(['name' => 'Karama Café', 'mobile' => '+971552222222', 'tax_id' => '100987654300003', 'notes' => 'Weekly bulk order', 'status' => RecordStatus::Active]);
+
+            $this->greenOrders();
         });
     }
 
