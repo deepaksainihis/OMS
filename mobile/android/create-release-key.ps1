@@ -1,14 +1,14 @@
 # =============================================================================
-# OMS Android — create the RELEASE signing key (run ONCE, by the owner)
+# OMS Android - create the RELEASE signing key (run ONCE, by the owner)
 #
 #   powershell -ExecutionPolicy Bypass -File mobile\android\create-release-key.ps1
 #
-# * keytool asks for the passwords interactively — nothing is stored in git.
+# * keytool asks for the passwords interactively - nothing is stored in git.
 # * The keystore is created OUTSIDE the repository: %USERPROFILE%\.oms\oms-release.jks
 # * mobile\android\key.properties (git-ignored) is written so Gradle can sign.
 #
 # !!! BACK UP the .jks file and its password (password manager + offline copy).
-# !!! If the key is lost, installed apps can never be updated — every phone
+# !!! If the key is lost, installed apps can never be updated - every phone
 # !!! would have to uninstall and reinstall the app.
 # =============================================================================
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,7 @@ $alias = 'oms'
 if (Test-Path $store) { throw "Keystore already exists: $store (refusing to overwrite)" }
 New-Item -ItemType Directory -Force $dir | Out-Null
 
-Write-Host "Creating $store — choose a strong password and remember it." -ForegroundColor Green
+Write-Host "Creating $store - choose a strong password and remember it." -ForegroundColor Green
 & $keytool -genkeypair -v -keystore $store -alias $alias -keyalg RSA -keysize 4096 -validity 10000 `
     -dname "CN=OMS, OU=Mobile, O=SD Creative Tech, C=IN"
 if ($LASTEXITCODE -ne 0) { throw 'keytool failed' }
