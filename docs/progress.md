@@ -31,7 +31,22 @@
 
 **Done for this target:** application ID changed; release builds default to `https://oms.sdcreativetech.com/api/v1`; shared-hosting deployment kit (`deploy/cpanel/*`, `deploy/scripts/package-release.sh`, `deploy/scripts/cpanel-deploy.sh`) with release folders, atomic switch, rollback, document-root front controller and cron install; `.env.production.example` filled in for this host; [deployment.md](deployment.md) §A.
 
-**Still open:** SSH login with the supplied password was refused (stopped after 3 attempts to avoid a cPHulk lockout). The first deployment waits for working SSH access.
+**First production deployment (2026-12-02):**
+- **Release `20261202001944`** (commit `7b19ffb`) is live at https://oms.sdcreativetech.com.
+- **Host:** LiteSpeed, PHP 8.4, MariaDB 11.4.
+- **Database:** 38 tables migrated; platform data seeded (2 plans, Super Admin `admin@sdcreativetech.com`, no demo data). The first-login password is in `~/oms/shared/FIRST-LOGIN.txt` (mode 600) and was cleared from `.env`.
+- **Smoke test:** every check passes except the scheduler heartbeat. Cron must be added in the hosting panel (`crontab` is blocked in the container).
+- **Backups:** a manual backup was created and verified (encrypted zip with the DB dump and `.env`).
+- **Fixed during deployment:**
+  - Packaging produced CRLF line endings (now forced to LF).
+  - The document root inherited a restrictive umask, so CSS/JS returned 404. The deploy script now sets `umask 022` and fixes permissions.
+
+**Open:**
+1. Cron job in the panel.
+2. Restore-check database `sdcreati1_omsrestore`.
+3. SMTP settings.
+4. Signed production APK, built with the owner's key and uploaded under *App releases*.
+5. Change the SSH and DB passwords that were shared in chat.
 
 ### 2026-12-01 — App 1.0.2 / 1.0.3: invoices and after-sale actions in the app (requested before Stage 3)
 - **1.0.2 Share invoice:** order success and order detail screens download the invoice PDF and open the Android share sheet (WhatsApp, email, print). Shown only with `invoices.view` and the plan feature `invoice`; the API session now includes plan `features`. Packages: `share_plus`, `path_provider`.
