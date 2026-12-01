@@ -22,6 +22,7 @@
 # document-root contents are archived to ~/oms/docroot-original-<ts>.tar.gz.
 # =============================================================================
 set -euo pipefail
+umask 022   # web server must be able to read static files, whatever the login shell's umask is
 
 APP_HOME="${OMS_HOME:-$HOME/oms}"
 DOCROOT="${OMS_DOCROOT:-$HOME/oms.sdcreativetech.com}"
@@ -163,6 +164,9 @@ cp "$REL/deploy/cpanel/user.ini" "$DOCROOT/.user.ini"
 mv -f "$DOCROOT/.htaccess.new" "$DOCROOT/.htaccess"
 ln -sfn "$APP_HOME/shared/storage/app/public" "$DOCROOT/storage"
 touch "$DOCROOT/.oms-docroot"
+# Static files readable by the web server (dirs 755, files 644); uploaded public images too.
+find "$DOCROOT" -path "$DOCROOT/storage" -prune -o -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
+find "$APP_HOME/shared/storage/app/public" -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
 
 # --- Switch release (atomic) ------------------------------------------------------------------
 log "Activating release $TS"
