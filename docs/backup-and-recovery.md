@@ -57,7 +57,7 @@ rsync -a storage/app/ /var/www/oms/backend/storage/app/
 chown -R oms:www-data /var/www/oms/backend/storage/app
 # 6. Bring the site back
 cd /var/www/oms/backend && php artisan optimize:clear && php artisan up
-php artisan oms:smoke-test --url=https://oms.example.com
+php artisan oms:smoke-test --url=https://oms.sdcreativetech.com
 ```
 
 ### B. Restore on a NEW server (server lost)

@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Production smoke test — run after every deployment:
- *   php artisan oms:smoke-test --url=https://oms.example.com
+ *   php artisan oms:smoke-test --url=https://oms.sdcreativetech.com
  * Fails (exit 1) if any critical check fails.
  */
 class SmokeTest extends Command

@@ -27,11 +27,11 @@
 
 **Tests:** backend **116 passed (654 assertions)**; app 9 unit tests; Gradle release config verified by building both APK variants and inspecting them.
 
-**Waiting for the client** (cannot be done from this PC):
-1. VPS access + domain (DNS A record) → run `server-setup.sh`, first deploy, smoke test over HTTPS.
-2. Release keystore: the owner runs `create-release-key.ps1` (keeps the passwords).
-3. SMTP account for alerts; optional S3-compatible bucket for off-site backups.
-4. Final Android application ID (currently `com.oms.oms_app`) — it cannot change after the first production install.
+**Client details received (2026-12-02):** server `45.199.139.16` (cPanel shared hosting, user `sdcreati1`), document root `~/oms.sdcreativetech.com`, domain `https://oms.sdcreativetech.com`, Android application ID **`com.sdcreativetech.oms`** (final). The owner manages the release keystore and the SMTP account.
+
+**Done for this target:** application ID changed; release builds default to `https://oms.sdcreativetech.com/api/v1`; shared-hosting deployment kit (`deploy/cpanel/*`, `deploy/scripts/package-release.sh`, `deploy/scripts/cpanel-deploy.sh`) with release folders, atomic switch, rollback, document-root front controller and cron install; `.env.production.example` filled in for this host; [deployment.md](deployment.md) §A.
+
+**Still open:** SSH login with the supplied password was refused (stopped after 3 attempts to avoid a cPHulk lockout). The first deployment waits for working SSH access.
 
 ### 2026-12-01 — App 1.0.2 / 1.0.3: invoices and after-sale actions in the app (requested before Stage 3)
 - **1.0.2 Share invoice:** order success and order detail screens download the invoice PDF and open the Android share sheet (WhatsApp, email, print). Shown only with `invoices.view` and the plan feature `invoice`; the API session now includes plan `features`. Packages: `share_plus`, `path_provider`.

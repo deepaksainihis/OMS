@@ -3,7 +3,7 @@
 # OMS — one-time server setup for Ubuntu 24.04 LTS (2 vCPU / 4 GB / 40–80 GB)
 #
 # Usage (as root, on a fresh VPS):
-#   export OMS_DOMAIN=oms.example.com
+#   export OMS_DOMAIN=oms.sdcreativetech.com
 #   export OMS_REPO=git@github.com:your-org/oms.git      # or https URL
 #   export OMS_ADMIN_EMAIL=you@example.com               # Let's Encrypt notices
 #   bash server-setup.sh
@@ -92,7 +92,7 @@ cp "$APP_DIR/deploy/php/oms-fpm-pool.conf" /etc/php/8.3/fpm/pool.d/oms.conf
 systemctl restart php8.3-fpm
 
 log "Nginx site (HTTP first, for the certificate challenge)"
-sed "s/oms.example.com/${OMS_DOMAIN}/g" "$APP_DIR/deploy/nginx/oms.conf" > /etc/nginx/sites-available/oms
+sed "s/oms.sdcreativetech.com/${OMS_DOMAIN}/g" "$APP_DIR/deploy/nginx/oms.conf" > /etc/nginx/sites-available/oms
 ln -sf /etc/nginx/sites-available/oms /etc/nginx/sites-enabled/oms
 rm -f /etc/nginx/sites-enabled/default
 if [ ! -d "/etc/letsencrypt/live/${OMS_DOMAIN}" ]; then

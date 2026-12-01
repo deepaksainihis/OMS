@@ -19,7 +19,7 @@ val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 val allowLanHttp = System.getenv("OMS_ALLOW_LAN_HTTP") == "1"
 
 android {
-    namespace = "com.oms.oms_app"
+    namespace = "com.sdcreativetech.oms"
     compileSdk = flutter.compileSdkVersion
     // Pinned to the NDK installed on the dev machine (Flutter default would be 28.2).
     ndkVersion = "27.1.12297006"
@@ -30,8 +30,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.oms.oms_app"
+        // Final application ID — must never change after the first production install.
+        applicationId = "com.sdcreativetech.oms"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

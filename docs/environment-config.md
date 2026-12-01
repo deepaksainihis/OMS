@@ -8,7 +8,7 @@ All settings live in `backend/.env` (never committed). Production template: `bac
 | `APP_ENV` | `production` | Enables production behaviour (strict password policy, no demo seeding) |
 | `APP_DEBUG` | `false` | **Must** be false: debug pages leak secrets |
 | `APP_KEY` | generated | `php artisan key:generate` (done by `deploy.sh --first-run`). Changing it logs everyone out and breaks encrypted sessions |
-| `APP_URL` | `https://oms.example.com` | Used in links, emails and the smoke test |
+| `APP_URL` | `https://oms.sdcreativetech.com` | Used in links, emails and the smoke test |
 | `APP_TIMEZONE` | `UTC` | Storage is always UTC; screens use the platform / business timezone |
 
 ## OMS-specific
@@ -56,7 +56,7 @@ See [backup-and-recovery.md](backup-and-recovery.md).
 ## Android build-time settings (not in .env)
 | Setting | How |
 |---|---|
-| API URL | `flutter build apk --dart-define=API_BASE_URL=https://oms.example.com/api/v1` |
+| API URL | `flutter build apk --dart-define=API_BASE_URL=https://oms.sdcreativetech.com/api/v1` |
 | Release signing | `mobile/android/key.properties` (created by `create-release-key.ps1`, git-ignored) |
 | Allow HTTP to the office dev server | `OMS_ALLOW_LAN_HTTP=1` environment variable at build time (development builds only) |
 

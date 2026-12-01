@@ -3,7 +3,7 @@
 Status: **implemented (Stage 1D, 2026-12-01)**. Consumer: the common Android app.
 The Super Admin and Business portals are Filament (session auth) and do not use this API.
 
-- Base URL: `https://<domain>/api/v1` (dev: `http://127.0.0.1:8000/api/v1`, emulator: `http://10.0.2.2:8000/api/v1`)
+- Base URL: `https://oms.sdcreativetech.com/api/v1` (dev: `http://127.0.0.1:8088/api/v1`, emulator: `http://10.0.2.2:8088/api/v1`)
 - Headers: `Accept: application/json`, `Authorization: Bearer <token>`
 - The business (tenant) is **always** derived from the token's user. A `tenant_id` sent in the body, query or headers is ignored.
 

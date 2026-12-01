@@ -1,6 +1,68 @@
 # Deployment Guide
 
-Target: **one Ubuntu 24.04 LTS VPS** (2 vCPU, 4 GB RAM, 40–80 GB SSD) running Nginx, PHP 8.3-FPM and MySQL 8, with a domain name such as `oms.example.com`. No Docker, Redis or queue workers are required.
+Two supported targets:
+- **A. Shared hosting (cPanel)**: the **live target**: `https://oms.sdcreativetech.com`, server `45.199.139.16`, cPanel user `sdcreati1`, document root `~/oms.sdcreativetech.com`.
+- **B. Own VPS (Ubuntu)**: sections 1–8 below, if the platform later moves to a dedicated server.
+
+## A. Shared hosting (cPanel) — oms.sdcreativetech.com
+
+```
+~/oms/releases/<timestamp>/   one folder per release (last 5 kept)  ← code, OUTSIDE the web root
+~/oms/current  ->  releases/<ts>                                     ← active release (atomic switch)
+~/oms/shared/.env, shared/storage/                                   ← settings + files, survive deploys
+~/oms/backups/                                                       ← daily backups
+~/oms.sdcreativetech.com/   DOCUMENT ROOT: index.php (front controller), .htaccess, .user.ini, css/js/fonts, storage → shared
+```
+Only `~/oms` and the document root are touched. The first deploy archives whatever was in the document root to `~/oms/docroot-original-<ts>.tar.gz`, and the cPanel MultiPHP handler lines in `.htaccess` are preserved.
+
+### A1. One-time preparation in cPanel
+1. **MultiPHP Manager:** set `oms.sdcreativetech.com` to **PHP 8.3** or newer. Under *Select PHP Version* / *PHP extensions*, enable: `pdo_mysql, mbstring, intl, gd, zip, bcmath, fileinfo, xml, curl, openssl, sodium, exif`.
+2. **MySQL Databases:** create the databases `sdcreati1_oms` and `sdcreati1_omsrestore` (the latter is for the weekly restore test). Then create the user `sdcreati1_oms` with a strong password and grant it **ALL PRIVILEGES** on both databases.
+3. **SSL/TLS Status:** make sure AutoSSL has issued a certificate for `oms.sdcreativetech.com`.
+4. **SSH Access:** shell access must be enabled for the account.
+
+### A2. Package and upload (build PC)
+```bash
+bash deploy/scripts/package-release.sh            # -> dist/oms-<commit>.tar.gz (committed code only)
+ssh sdcreati1@45.199.139.16 'mkdir -p ~/oms/uploads'
+scp dist/oms-<commit>.tar.gz deploy/scripts/cpanel-deploy.sh sdcreati1@45.199.139.16:~/oms/uploads/
+```
+
+### A3. First deployment (server)
+```bash
+bash ~/oms/uploads/cpanel-deploy.sh ~/oms/uploads/oms-<commit>.tar.gz --first-run
+#   1st time it stops after creating ~/oms/shared/.env from the template:
+nano ~/oms/shared/.env       # DB_PASSWORD, MAIL_*, BACKUP_ARCHIVE_PASSWORD, BACKUP_NOTIFY_EMAIL, SEED_SUPER_ADMIN_*
+which mysqldump              # put its folder in DB_DUMP_BINARY_PATH and OMS_MYSQL_BIN_PATH if not /usr/bin
+bash ~/oms/uploads/cpanel-deploy.sh ~/oms/uploads/oms-<commit>.tar.gz --first-run
+```
+The script:
+- finds PHP 8.3+ (EasyApache `ea-php83` / CloudLinux `alt-php83`; override with `PHP_BIN=`);
+- installs Composer packages (it downloads `composer.phar` into `~/oms` if Composer is missing);
+- generates the app key, runs migrations, seeds **platform data only**, and builds the caches;
+- fills the document root and switches the release atomically;
+- **installs the cron line** `* * * * * … artisan schedule:run` (only its own line; elsewhere use cPanel → Cron Jobs);
+- runs the smoke test.
+
+Then follow the checklist in section 4 below (change the Super Admin password, platform settings, plans, upload the APK).
+
+### A4. Updates and rollback
+```bash
+bash ~/oms/uploads/cpanel-deploy.sh ~/oms/uploads/oms-<new-commit>.tar.gz   # backup → maintenance → migrate → switch → smoke test
+bash ~/oms/uploads/cpanel-deploy.sh --rollback                              # previous release (database not reversed)
+```
+Because each release has its own folder, PHP's OPcache picks up new code without restarting PHP-FPM (no root needed).
+
+### A5. Shared-hosting notes
+- There is no Nginx rate limit or fail2ban here. Login and API throttling are done by the application (Laravel rate limiters). cPanel's cPHulk protects SSH and cPanel logins.
+- Upload and memory limits come from `.user.ini` in the document root. If the host ignores it, set the same values in cPanel → *MultiPHP INI Editor* (upload 110M, post 110M, memory 256M).
+- If the site sits behind Cloudflare or another proxy, add its addresses to the trusted proxies in `bootstrap/app.php`, otherwise HTTPS detection can loop.
+
+---
+
+## B. Own VPS (Ubuntu)
+
+Target: **one Ubuntu 24.04 LTS VPS** (2 vCPU, 4 GB RAM, 40–80 GB SSD) running Nginx, PHP 8.3-FPM and MySQL 8, with a domain name such as `oms.sdcreativetech.com`. No Docker, Redis or queue workers are required.
 
 ```
 Internet ──HTTPS──> Nginx (TLS, rate limit, static files)
@@ -21,7 +83,7 @@ cron (every minute) ──> php artisan schedule:run  (subscriptions, backups, r
 ```bash
 ssh root@your-server
 git clone <repo-url> /tmp/oms && cd /tmp/oms
-export OMS_DOMAIN=oms.example.com OMS_REPO=<repo-url> OMS_ADMIN_EMAIL=you@example.com
+export OMS_DOMAIN=oms.sdcreativetech.com OMS_REPO=<repo-url> OMS_ADMIN_EMAIL=you@example.com
 bash deploy/scripts/server-setup.sh
 ```
 The script (`deploy/scripts/server-setup.sh`) installs and configures:
@@ -51,7 +113,7 @@ sudo -u oms bash /var/www/oms/deploy/scripts/deploy.sh --first-run
 This generates the app key, links storage, runs migrations, seeds **platform data only** (plans, permissions, the first Super Admin — never demo data), builds all caches and runs the smoke test.
 
 Then:
-1. Sign in at `https://oms.example.com/admin` with the seeded Super Admin. **Change the password** and remove `SEED_SUPER_ADMIN_PASSWORD` from `.env`.
+1. Sign in at `https://oms.sdcreativetech.com/admin` with the seeded Super Admin. **Change the password** and remove `SEED_SUPER_ADMIN_PASSWORD` from `.env`.
 2. *Platform settings:* set the default grace period, subscription currency and timezone.
 3. *Plans:* review prices, limits and features.
 4. *App releases:* upload the **signed production APK** (section 7).
@@ -74,7 +136,7 @@ Prefer a **revert commit** on `main` and a normal deploy. Migrations are designe
 
 ## 6. Verify a deployment
 ```bash
-cd /var/www/oms/backend && php artisan oms:smoke-test --url=https://oms.example.com
+cd /var/www/oms/backend && php artisan oms:smoke-test --url=https://oms.sdcreativetech.com
 ```
 It checks: database and migrations, scheduler heartbeat, backups and the last restore test, storage, failed jobs, recent errors, production settings (debug off, HTTPS, secure cookies, no demo mode, backup password), PDF and Excel generation, and the live endpoints (portals, API, invalid-login handling, token requirement, security headers, HTTP→HTTPS redirect). The **Super Admin → Platform → System health** page shows the same checks continuously.
 
@@ -86,7 +148,7 @@ It checks: database and migrations, scheduler heartbeat, backups and the last re
 2. Increase `version:` in `mobile/pubspec.yaml` (e.g. `1.1.0+5`; the `+N` build number must always increase).
 3. Build for the production HTTPS server (HTTPS-only network policy):
    ```bash
-   flutter build apk --release --dart-define=API_BASE_URL=https://oms.example.com/api/v1
+   flutter build apk --release --dart-define=API_BASE_URL=https://oms.sdcreativetech.com/api/v1
    ```
 4. Super Admin → *App releases* → upload `mobile/build/app/outputs/flutter-apk/app-release.apk` with the same version name/code. Every Business Portal offers it under *Download app*.
 

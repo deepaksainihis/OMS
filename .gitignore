@@ -40,3 +40,6 @@ Thumbs.db
 backend/storage/backups/
 backend/storage/app/backup-temp/
 backend/storage/app/backup-restore-check/
+
+# Release packages
+dist/

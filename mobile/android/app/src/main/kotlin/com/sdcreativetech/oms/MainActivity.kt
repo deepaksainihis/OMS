@@ -1,4 +1,4 @@
-package com.oms.oms_app
+package com.sdcreativetech.oms
 
 import io.flutter.embedding.android.FlutterActivity
 
