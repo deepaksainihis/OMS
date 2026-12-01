@@ -17,7 +17,7 @@ class TenantSetting extends Model
     {
         $value = static::query()->where('setting_key', $key)->value('setting_value');
 
-        return $value ?? $default ?? config("oms.tenant_defaults.{$key}");
+        return $value ?? config("oms.tenant_defaults.{$key}") ?? $default;
     }
 
     public static function put(string $key, ?string $value): void

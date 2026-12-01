@@ -3,7 +3,9 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Business\Pages\Auth\Login;
+use App\Http\Middleware\EnsureTenantAccess;
 use App\Http\Middleware\ResolveTenant;
+use App\Services\Access\AccessDecision;
 use App\Tenancy\TenantContext;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -51,6 +53,14 @@ class BusinessPanelProvider extends PanelProvider
                 AccountWidget::class,
             ])
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => config('oms.demo_mode') ? Blade::render('<x-filament::badge color="warning">DEMO</x-filament::badge>') : '')
+            // Grace-period warning on every page while access is still allowed.
+            ->renderHook(PanelsRenderHook::CONTENT_START, function (): string {
+                $decision = app()->bound(AccessDecision::class) ? app(AccessDecision::class) : null;
+
+                return $decision?->inGrace()
+                    ? Blade::render('<div class="rounded-lg border border-warning-300 bg-warning-50 p-3 text-sm text-warning-800 dark:border-warning-500/40 dark:bg-warning-500/10 dark:text-warning-300"><strong>Renewal due:</strong> {{ $message }} ({{ $days }} day(s) left)</div>', ['message' => $decision->message, 'days' => $decision->graceDaysLeft()])
+                    : '';
+            })
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -65,6 +75,7 @@ class BusinessPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 ResolveTenant::class,
+                EnsureTenantAccess::class,
             ], isPersistent: true);
     }
 }

@@ -51,6 +51,21 @@ class Tenant extends Model
             ->latestOfMany('end_date');
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class)->withoutGlobalScope(TenantScope::class);
+    }
+
+    public function subscriptionHistory(): HasMany
+    {
+        return $this->hasMany(SubscriptionHistory::class)->withoutGlobalScope(TenantScope::class);
+    }
+
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class)->withoutGlobalScope(TenantScope::class);
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class)->withoutGlobalScope(TenantScope::class);

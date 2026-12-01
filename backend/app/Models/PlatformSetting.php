@@ -25,7 +25,7 @@ class PlatformSetting extends Model
     {
         $all = Cache::rememberForever(self::CACHE_KEY, fn () => static::query()->pluck('value', 'key')->all());
 
-        return $all[$key] ?? $default ?? config("oms.platform_defaults.{$key}");
+        return $all[$key] ?? config("oms.platform_defaults.{$key}") ?? $default;
     }
 
     public static function put(string $key, ?string $value): void

@@ -1,6 +1,35 @@
 # Progress Log
 
-## Current stage: **Stage 1A (Foundation) complete → next: Stage 1B (Super Admin Portal)**
+## Current stage: **Stage 1B (Super Admin Portal) complete → next: Stage 1C (Business Portal)**
+
+### 2026-12-01 — Stage 1B: Super Admin Portal ✅
+**Built (`/admin`)**
+| Area | What it does |
+|---|---|
+| Dashboard | Stats: total / active / pending / suspended businesses; pending payments (count + amount); active, grace, scheduled and expired subscriptions; revenue this month / year (approved payments). Tables: payments awaiting approval (approve/reject inline) and renewals due within 15 days or in grace (renew/extend inline) |
+| Businesses | List (search, status and demo filters, live access badge, paid-until date). Register business (details, currency, tax mode, timezone, grace override, owner login, plan + cycle → provisioning). View: access status and reason, current plan/period, product and employee usage against limits; tabs for Subscriptions, Payments, Employees (read-only, with roles) and Activity (history). Actions: record payment, renew/change plan, edit, suspend (with reason), reactivate. Business code is immutable; currency is locked after the first order |
+| Plans | CRUD; billing cycles, monthly/yearly prices, product and employee limits (empty = unlimited), 5 feature toggles; activate/deactivate; businesses on each plan; delete only if never used |
+| Subscriptions | Tabs (all, active & grace, pending payment, expiring in 15 days, expired) and filters; detail view with payments and history. Actions: record payment, extend (days + reason), suspend, resume, cancel |
+| Payments | Tabs (pending, with badge / approved / rejected / all). Record payment (business → subscription → amount, method, reference, date). Approve / reject (reason) — **super admins only** |
+| Platform settings | Default grace days, subscription currency, platform timezone (super admins only; logged) |
+| App releases | Upload the common APK (private storage, up to 100 MB), version name/code, mandatory flag, release notes |
+
+**Access enforcement (spec §8)**
+- `TenantAccessService` decides access from **dates** on every request, in this order: manual suspension → pending payment → subscription suspended → active → grace (allowed, with warning) → expired. Manual suspension is reported separately from expiry.
+- `EnsureTenantAccess` middleware on the Business Portal: blocked users are redirected to a read-only **Access restricted** page (owners see plan, period and payment history). During grace, a "Renewal due" banner shows on every page. The API will get a 403 JSON response with the same `error_code`.
+- `subscriptions:process` (scheduled hourly) moves subscriptions to grace, expired, or from scheduled to active. Access never depends on it having run.
+- Renewal rules are date-based: early renewal → scheduled after the current period; during grace → continues from the old end date; after expiry → starts on approval.
+- Plan change: upgrade or downgrade creates a pending subscription. A downgrade is refused while usage exceeds the new limits (`PLAN_LIMIT_EXCEEDED`). `PlanLimitService` will enforce limits on product/employee creation in Stage 1C.
+
+**Fixes found by tests**
+- Settings precedence: a caller's fallback could override the configured default (grace days could silently become 0). Now: stored value → config default → caller fallback.
+- Filament injects closure parameters by name, so tab query closures must use `$query`.
+
+**Tests:** 51 passed (196 assertions). New in this stage: access decisions (pending, grace, expiry, zero grace, suspension vs expiry, subscription suspend/resume), extend/cancel, scheduler transitions, scheduled renewal start, downgrade guard, every admin page renders, business registration, unique business code, approval from the payments list, support admin cannot approve or open settings, suspend/reactivate from the UI, plan creation, settings save, and Business Portal blocking/grace banner/restore after renewal.
+
+**Not included / deferred**
+- Platform user management screen (super admin + support admin are seeded). Can be added if needed.
+- Revenue charts (stats only for now).
 
 ### 2026-12-01 — Stage 1A: Foundation ✅
 **Environment installed**
