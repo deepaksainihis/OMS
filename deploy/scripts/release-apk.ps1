@@ -36,7 +36,10 @@ function Invoke-Checked([string]$exe, [string[]]$arguments) {
 
 # --- Preconditions --------------------------------------------------------------
 if (-not (Test-Path (Join-Path $mobile 'android\key.properties'))) {
-    throw 'mobile\android\key.properties not found. Create the release key first: powershell -ExecutionPolicy Bypass -File mobile\android\create-release-key.ps1'
+    Write-Host "`nThe release signing key does not exist yet. Create it once with this ONE line:`n" -ForegroundColor Yellow
+    Write-Host '  powershell -ExecutionPolicy Bypass -File mobile\android\create-release-key.ps1' -ForegroundColor Cyan
+    Write-Host ''
+    exit 1
 }
 $flutter = (Get-Command flutter -ErrorAction SilentlyContinue).Source
 if (-not $flutter) { $flutter = 'C:\src\flutter\bin\flutter.bat' }
