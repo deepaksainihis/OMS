@@ -101,16 +101,26 @@ class Business {
 }
 
 class BusinessSettings {
-  const BusinessSettings({required this.pricesIncludeTax, required this.maxLineDiscountPct, required this.maxOrderDiscountPct});
+  const BusinessSettings({required this.pricesIncludeTax, required this.maxLineDiscountPct, required this.maxOrderDiscountPct, this.decimalUnits = const {}});
 
   final bool pricesIncludeTax;
   final double maxLineDiscountPct;
   final double maxOrderDiscountPct;
 
+  /// Units that accept decimal quantities (kg, l, …).
+  final Set<String> decimalUnits;
+
+  bool allowsDecimal(String unit) => decimalUnits.contains(unit);
+
   factory BusinessSettings.fromJson(Map<String, dynamic> json) => BusinessSettings(
         pricesIncludeTax: json['prices_include_tax'] as bool? ?? false,
         maxLineDiscountPct: double.tryParse('${json['max_line_discount_pct']}') ?? 100,
         maxOrderDiscountPct: double.tryParse('${json['max_order_discount_pct']}') ?? 100,
+        decimalUnits: ((json['units'] as Map?) ?? const {})
+            .entries
+            .where((e) => (e.value as Map?)?['allows_decimal'] == true)
+            .map((e) => '${e.key}')
+            .toSet(),
       );
 }
 

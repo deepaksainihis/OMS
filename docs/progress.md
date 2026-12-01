@@ -1,6 +1,20 @@
 # Progress Log
 
-## Current stage: **Stage 2 complete → awaiting review before Stage 3 (production readiness)**
+## Current stage: **Stage 3 (production readiness) in progress**
+
+### 2026-12-01 — App 1.0.2 / 1.0.3: invoices and after-sale actions in the app (requested before Stage 3)
+- **1.0.2 Share invoice:** order success and order detail screens download the invoice PDF and open the Android share sheet (WhatsApp, email, print). Shown only with `invoices.view` and the plan feature `invoice`; the API session now includes plan `features`. Packages: `share_plus`, `path_provider`.
+- **1.0.3 After-sale actions** (each shown only with the permission and when the order's state allows it; the server re-checks both):
+  - **Collect payment** (`payments.create`): cash / cheque / online against the balance due.
+  - **Return items** (`returns.create`): quantity per line (decimal units allowed), restock toggle, live **refund preview from the server**, refund now by cash / cheque / online.
+  - **Cancel order** (`orders.cancel`): reason + refund method if something was paid.
+  - **Cheque cleared / bounced** (`payments.create`).
+- New API endpoints (see `api-documentation.md`): payments, return preview, returns, cancel, cheque settle. Same own-orders and tenant isolation as order viewing.
+- **Fix:** placing an order *with payments* now also requires `payments.create` (`PAYMENT_NOT_ALLOWED`). `balance_due` always has 3 decimals.
+- Default roles: managers and owners can do all actions; sales employees can collect payments but not return or cancel; guests can do none of them. Owners can change this per role.
+- Tests: backend **114 passed (632 assertions)**, incl. 5 new API tests (manager flow with preview = actual refund, sales employee limits, own-orders and cross-tenant 404s, cheque settle, error envelope); app **9 unit tests**. APK **1.0.3** published (Wi-Fi build).
+
+## Stage 2 complete (reviewed and continued by the client on 2026-12-01)
 
 Stage 1 demo **approved** by the client on 2026-12-01.
 

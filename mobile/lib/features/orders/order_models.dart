@@ -103,7 +103,18 @@ class Order {
     required this.balanceDue,
     required this.items,
     required this.payments,
+    this.refundedTotal = '0',
+    this.returns = const [],
   });
+
+  final String refundedTotal;
+  final List<({String number, String refund, String? reason, String createdAt})> returns;
+
+  double get balance => double.tryParse(balanceDue) ?? 0;
+  double get netPaid => (double.tryParse(paidTotal) ?? 0) - (double.tryParse(refundedTotal) ?? 0);
+  bool get canBeReturned => orderStatus == 'confirmed' || orderStatus == 'partially_returned';
+  bool get canBeCancelled => orderStatus == 'confirmed';
+  bool get isCancelled => orderStatus == 'cancelled';
 
   final int id;
   final String orderNumber;
@@ -151,11 +162,22 @@ class Order {
         balanceDue: '${json['balance_due']}',
         items: ((json['items'] as List?) ?? const []).map((i) => OrderLine.fromJson(i as Map<String, dynamic>)).toList(),
         payments: ((json['payments'] as List?) ?? const []).map((p) => OrderPayment.fromJson(p as Map<String, dynamic>)).toList(),
+        refundedTotal: '${json['refunded_total'] ?? '0'}',
+        returns: ((json['returns'] as List?) ?? const [])
+            .map((r) => (
+                  number: r['return_number'] as String,
+                  refund: '${r['refund_total']}',
+                  reason: r['reason'] as String?,
+                  createdAt: r['created_at'] as String? ?? '',
+                ))
+            .toList(),
       );
 }
 
 class OrderLine {
   const OrderLine({
+    this.id = 0,
+    this.returnableQuantity = '0',
     required this.productName,
     required this.sku,
     required this.unit,
@@ -176,8 +198,14 @@ class OrderLine {
   final String? taxName;
   final String taxAmount;
   final String lineTotal;
+  final int id;
+  final String returnableQuantity;
+
+  double get returnable => double.tryParse(returnableQuantity) ?? 0;
 
   factory OrderLine.fromJson(Map<String, dynamic> json) => OrderLine(
+        id: json['id'] as int? ?? 0,
+        returnableQuantity: '${json['returnable_quantity'] ?? '0'}',
         productName: json['product_name'] as String,
         sku: json['sku'] as String,
         unit: json['unit'] as String? ?? 'pcs',
@@ -191,9 +219,12 @@ class OrderLine {
 }
 
 class OrderPayment {
-  const OrderPayment({required this.type, required this.method, this.channel, this.reference, required this.amount, required this.status});
+  const OrderPayment({this.id = 0, required this.type, required this.method, this.channel, this.reference, required this.amount, required this.status});
 
+  final int id;
   final String type;
+
+  bool get isPendingCheque => method == 'cheque' && status == 'pending' && type == 'payment';
   final String method;
   final String? channel;
   final String? reference;
@@ -201,6 +232,7 @@ class OrderPayment {
   final String status;
 
   factory OrderPayment.fromJson(Map<String, dynamic> json) => OrderPayment(
+        id: json['id'] as int? ?? 0,
         type: json['type'] as String,
         method: json['method'] as String,
         channel: json['channel'] as String?,

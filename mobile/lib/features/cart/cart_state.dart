@@ -89,6 +89,9 @@ class PaymentEntry {
         if (chequeDate != null) 'cheque_date': chequeDate,
       };
 
+  /// Refund method details; the server calculates the refund amount itself.
+  Map<String, dynamic> toRefundJson() => toJson()..remove('amount');
+
   String get label => switch (method) {
         'cash' => 'Cash',
         'cheque' => 'Cheque ${reference ?? ''}',

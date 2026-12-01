@@ -41,6 +41,56 @@ class ReturnService
     ) {}
 
     /**
+     * Refund preview for a planned return (nothing is written). Uses exactly the
+     * same pro-rata / remainder / round-off rules as create().
+     *
+     * @return array{lines: array, refund_total: string, refundable_now: string, fully_returned: bool}
+     */
+    public function preview(Order $order, array $items): array
+    {
+        $items = array_values(array_filter($items, fn ($i) => filled($i['quantity'] ?? null) && (float) $i['quantity'] > 0));
+        if ($items === []) {
+            throw new DomainException('Choose at least one item and quantity to return.', 'EMPTY_RETURN');
+        }
+        if (! in_array($order->order_status, [OrderStatus::Confirmed, OrderStatus::PartiallyReturned], true)) {
+            throw new DomainException('This order cannot be returned.', 'INVALID_ORDER_STATE');
+        }
+
+        $d = TenantContext::tenant()->currencyDecimals();
+        $orderItems = $order->items()->get()->keyBy('id');
+        $returnedAfter = $orderItems->map(fn (OrderItem $i) => BigDecimal::of((string) $i->returned_quantity));
+        $lines = [];
+        $total = BigDecimal::zero()->toScale($d);
+
+        foreach ($items as $row) {
+            $item = $orderItems->get((int) $row['order_item_id']) ?? throw new DomainException('Item does not belong to this order.', 'INVALID_RETURN');
+            $qty = $this->pricing->quantity(Product::query()->withTrashed()->findOrFail($item->product_id), $row['quantity']);
+            $remaining = BigDecimal::of((string) $item->quantity)->minus((string) $item->returned_quantity);
+
+            if ($qty->isGreaterThan($remaining)) {
+                throw new DomainException("Only {$remaining} of {$item->product_name} can still be returned.", 'INVALID_RETURN');
+            }
+
+            [$taxable, $tax] = $this->refundFor($item, $qty, $remaining, $d);
+            $returnedAfter[$item->id] = $returnedAfter[$item->id]->plus($qty);
+            $total = $total->plus($taxable)->plus($tax);
+            $lines[] = ['order_item_id' => $item->id, 'product_name' => $item->product_name, 'quantity' => (string) $qty, 'refund' => (string) $taxable->plus($tax)];
+        }
+
+        $fully = $orderItems->every(fn (OrderItem $i) => $returnedAfter[$i->id]->isGreaterThanOrEqualTo((string) $i->quantity));
+        if ($fully) {
+            $total = $total->plus((string) $order->round_off);
+        }
+
+        return [
+            'lines' => $lines,
+            'refund_total' => (string) $total,
+            'refundable_now' => (string) BigDecimal::min($total, $this->payments->netPaid($order))->toScale($d),
+            'fully_returned' => $fully,
+        ];
+    }
+
+    /**
      * @param  array<int, array{order_item_id: int, quantity: mixed, restock?: bool}>  $items
      * @param  array|null  $refund  payment data (method, reference …); amount defaults to the refund value (capped at the amount paid)
      */

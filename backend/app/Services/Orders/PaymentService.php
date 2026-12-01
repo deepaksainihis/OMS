@@ -108,7 +108,8 @@ class PaymentService
             ->minus($this->netPaid($order))
             ->minus($this->pendingCheques($order));
 
-        return $due->isNegative() ? BigDecimal::zero() : $due;
+        // Always 3 decimals, like every stored amount (DECIMAL(15,3)).
+        return $due->isNegative() ? BigDecimal::zero()->toScale(3) : $due->toScale(3);
     }
 
     public function netPaid(Order $order): BigDecimal

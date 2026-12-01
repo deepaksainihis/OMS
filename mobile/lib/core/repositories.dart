@@ -99,6 +99,33 @@ class OrderRepository {
 
   Future<Order> get(int id) async => Order.fromJson(await _api.get('/orders/$id') as Map<String, dynamic>);
 
+  // ---- After-sale actions (permissions enforced by the server) ----
+
+  Future<Order> pay(int orderId, PaymentEntry payment) async =>
+      Order.fromJson(await _api.post('/orders/$orderId/payments', body: payment.toJson()) as Map<String, dynamic>);
+
+  /// Exact refund the server would give for these return lines (nothing saved).
+  Future<({String refundTotal, String refundableNow, bool fullyReturned})> returnPreview(int orderId, List<Map<String, dynamic>> items) async {
+    final data = await _api.post('/orders/$orderId/returns/preview', body: {'items': items}) as Map<String, dynamic>;
+    return (refundTotal: '${data['refund_total']}', refundableNow: '${data['refundable_now']}', fullyReturned: data['fully_returned'] as bool? ?? false);
+  }
+
+  Future<Order> createReturn(int orderId, {required List<Map<String, dynamic>> items, String? reason, PaymentEntry? refund}) async =>
+      Order.fromJson(await _api.post('/orders/$orderId/returns', body: {
+        'items': items,
+        if (reason != null && reason.isNotEmpty) 'reason': reason,
+        if (refund != null) 'refund': refund.toRefundJson(),
+      }) as Map<String, dynamic>);
+
+  Future<Order> cancel(int orderId, {required String reason, PaymentEntry? refund}) async =>
+      Order.fromJson(await _api.post('/orders/$orderId/cancel', body: {
+        'reason': reason,
+        if (refund != null) 'refund': refund.toRefundJson(),
+      }) as Map<String, dynamic>);
+
+  Future<Order> settleCheque(int paymentId, {required bool cleared}) async =>
+      Order.fromJson(await _api.post('/payments/$paymentId/settle', body: {'cleared': cleared}) as Map<String, dynamic>);
+
   /// Invoice PDF bytes (server-rendered from the order's snapshots).
   Future<List<int>> invoicePdf(int orderId) => _api.getBytes('/orders/$orderId/invoice', query: {'download': 1});
 

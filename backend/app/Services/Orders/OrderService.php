@@ -76,6 +76,10 @@ class OrderService
 
         $this->assertDiscountAllowed($input, $by);
 
+        if (! empty($input['payments']) && ! $by->can('payments.create')) {
+            throw DomainException::notAllowed('You are not allowed to take payments.', 'PAYMENT_NOT_ALLOWED');
+        }
+
         if ($by->is_guest && blank($input['guest_name'] ?? null)) {
             throw new DomainException('Enter your name before placing the order.', 'GUEST_NAME_REQUIRED');
         }

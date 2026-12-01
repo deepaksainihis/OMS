@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oms_app/core/network/api_exception.dart';
 import 'package:oms_app/features/auth/session.dart';
 import 'package:oms_app/features/cart/cart_controller.dart';
+import 'package:oms_app/features/cart/cart_state.dart';
 import 'package:oms_app/features/customers/customer.dart';
 import 'package:oms_app/features/orders/order_models.dart';
 import 'package:oms_app/features/products/product.dart';
@@ -102,6 +103,32 @@ void main() {
       expect(session(['invoices.view'], {'invoice': false}).canShareInvoices, isFalse);
       expect(session([], {'invoice': true}).canShareInvoices, isFalse);
       expect(session(['invoices.view'], {}).canShareInvoices, isFalse);
+    });
+
+    test('order exposes after-sale state; refund payload carries no amount', () {
+      final order = Order.fromJson({
+        'id': 9, 'order_number': 'ORD-1', 'order_status': 'partially_returned', 'payment_status': 'paid',
+        'paid_total': '300.000', 'refunded_total': '100.000', 'balance_due': '0.000',
+        'items': [
+          {'id': 5, 'product_name': 'Widget', 'sku': 'W', 'unit': 'pcs', 'quantity': '3.000', 'returnable_quantity': '2', 'unit_price': '100', 'discount_amount': '0', 'tax_amount': '0', 'line_total': '300'},
+        ],
+        'payments': [
+          {'id': 1, 'type': 'payment', 'method': 'cheque', 'amount': '50', 'status': 'pending'},
+        ],
+        'returns': [
+          {'return_number': 'RET-1', 'refund_total': '100.000', 'created_at': '2026-12-01T10:00:00Z'},
+        ],
+      });
+
+      expect(order.canBeReturned, isTrue);
+      expect(order.canBeCancelled, isFalse);
+      expect(order.netPaid, 200);
+      expect(order.items.single.returnable, 2);
+      expect(order.payments.single.isPendingCheque, isTrue);
+      expect(order.returns.single.number, 'RET-1');
+
+      const refund = PaymentEntry(method: 'online', amount: '0', channel: 'upi', reference: 'UPI-1');
+      expect(refund.toRefundJson(), {'method': 'online', 'channel': 'upi', 'reference': 'UPI-1'});
     });
 
     test('order quote parses the server response', () {

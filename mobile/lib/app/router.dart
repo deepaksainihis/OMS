@@ -13,6 +13,8 @@ import '../features/customers/customer_picker_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
 import '../features/home/home_shell.dart';
 import '../features/orders/order_detail_screen.dart';
+import '../features/orders/order_models.dart';
+import '../features/orders/return_screen.dart';
 import '../features/orders/orders_screen.dart';
 import '../features/products/scanner_screen.dart';
 import '../features/products/sell_screen.dart';
@@ -64,6 +66,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/order/:id',
         builder: (_, state) => OrderDetailScreen(orderId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/order/:id/return',
+        builder: (_, state) => ReturnScreen(order: state.extra! as Order),
       ),
     ],
   );

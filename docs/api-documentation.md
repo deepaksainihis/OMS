@@ -59,6 +59,13 @@ Session payload: `user {id, name, username, mobile, email, is_owner, is_guest, r
 | GET | `/orders?from=&to=&status=&search=&page=` | orders.view_all / orders.view_own | Own orders only without view_all |
 | GET | `/orders/{id}` | same | Items, payments, balance due |
 | GET | `/orders/{id}/invoice` | invoices.view + plan feature `invoice` | PDF (inline; `?download=1` for attachment). 404 for orders the user may not see |
+| POST | `/orders/{id}/payments` | payments.create | `method, amount, channel?, reference?, cheque_bank?, cheque_date?, notes?` — amount ≤ balance due; cheques stay pending until settled |
+| POST | `/orders/{id}/returns/preview` | returns.create | `items[{order_item_id, quantity}]` → `refund_total`, `refundable_now`, `fully_returned` (nothing saved; same rules as the real return) |
+| POST | `/orders/{id}/returns` | returns.create | `items[{order_item_id, quantity, restock?}]`, `reason?`, `refund?{method, channel?, reference?, cheque_bank?, cheque_date?}` — refund amount is calculated by the server (capped at what was paid) |
+| POST | `/orders/{id}/cancel` | orders.cancel | `reason`, `refund?{method …}` — only confirmed orders without returns; restocks everything and refunds what was paid |
+| POST | `/payments/{id}/settle` | payments.create | `cleared: true\|false` — pending cheque → completed / bounced |
+
+All after-sale endpoints return the updated order (with `items[].returnable_quantity`, `payments[].id`, `returns[]`). Orders the user may not see (other business, or another employee's order without `orders.view_all`) return 404.
 
 Cart / order body — **inputs only**; any price or total sent is ignored:
 ```json

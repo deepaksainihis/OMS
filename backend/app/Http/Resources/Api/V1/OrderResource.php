@@ -58,8 +58,10 @@ class OrderResource extends JsonResource
                 'tax_amount' => (string) $i->tax_amount,
                 'line_total' => (string) $i->line_total,
                 'returned_quantity' => (string) $i->returned_quantity,
+                'returnable_quantity' => (string) round((float) $i->quantity - (float) $i->returned_quantity, 3),
             ])->all()),
             'payments' => $this->whenLoaded('payments', fn () => $this->payments->map(fn (PaymentRecord $p) => [
+                'id' => $p->id,
                 'type' => $p->type->value,
                 'method' => $p->payment_method->value,
                 'channel' => $p->online_channel?->value,
@@ -67,6 +69,12 @@ class OrderResource extends JsonResource
                 'amount' => (string) $p->amount,
                 'status' => $p->payment_status->value,
                 'created_at' => $p->created_at?->toIso8601String(),
+            ])->all()),
+            'returns' => $this->whenLoaded('returns', fn () => $this->returns->map(fn ($r) => [
+                'return_number' => $r->return_number,
+                'refund_total' => (string) $r->refund_total,
+                'reason' => $r->reason,
+                'created_at' => $r->created_at?->toIso8601String(),
             ])->all()),
         ];
     }

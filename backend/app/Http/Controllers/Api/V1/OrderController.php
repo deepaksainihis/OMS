@@ -62,7 +62,7 @@ class OrderController
 
     public function show(Request $request, int $id): JsonResponse
     {
-        $order = $this->visible($request->user())->with(['items', 'payments', 'creator'])->findOrFail($id);
+        $order = $this->visible($request->user())->with(['items', 'payments', 'returns', 'creator'])->findOrFail($id);
 
         return ApiResponse::ok(new OrderResource($order));
     }
