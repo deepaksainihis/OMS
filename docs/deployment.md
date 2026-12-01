@@ -1,5 +1,7 @@
 # Deployment Guide
 
+**Quick start:** [go-live-commands.md](go-live-commands.md) lists the exact commands.
+
 Two supported targets:
 - **A. Shared hosting (cPanel)**: the **live target**: `https://oms.sdcreativetech.com`, server `45.199.139.16`, cPanel user `sdcreati1`, document root `~/oms.sdcreativetech.com`.
 - **B. Own VPS (Ubuntu)**: sections 1–8 below, if the platform later moves to a dedicated server.
