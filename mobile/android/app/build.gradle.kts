@@ -1,8 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing: android/key.properties (never committed) → see docs/deployment.md §Android.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
+
+// Plain HTTP to the dev server on the office Wi-Fi is OPT-IN:
+//   OMS_ALLOW_LAN_HTTP=1 flutter build apk --release ...
+// Normal release builds only allow HTTPS.
+val allowLanHttp = System.getenv("OMS_ALLOW_LAN_HTTP") == "1"
 
 android {
     namespace = "com.oms.oms_app"
@@ -30,11 +44,30 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            manifestPlaceholders["networkSecurityConfig"] = "@xml/network_security_config_lan"
+        }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Real release key when android/key.properties exists; otherwise the debug key
+            // (development builds only — such APKs must not be distributed to businesses).
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            manifestPlaceholders["networkSecurityConfig"] =
+                if (allowLanHttp) "@xml/network_security_config_lan" else "@xml/network_security_config"
+        }
+        getByName("profile") {
+            manifestPlaceholders["networkSecurityConfig"] = "@xml/network_security_config"
         }
     }
 }

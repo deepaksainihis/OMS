@@ -1,6 +1,37 @@
 # Progress Log
 
-## Current stage: **Stage 3 (production readiness) in progress**
+## Current stage: **Stage 3 (production readiness) complete locally → waiting for server details to deploy**
+
+### 2026-12-01 — Stage 3: production readiness ✅ (everything that can be done without the VPS)
+| Spec item | Done |
+|---|---|
+| Security review | `composer audit`: no advisories. **Security headers** on every response (nosniff, SAMEORIGIN, referrer/permissions policy, COOP, HSTS on HTTPS, no-store on API/private files); HTTPS forcing (`OMS_FORCE_HTTPS`); stronger production password policy; optional **admin IP allow-list** (`OMS_ADMIN_ALLOWED_IPS`, 404 to others); private-file serving route disabled; secure/encrypted session cookies in the production template; Nginx login rate limit + fail2ban; MySQL bound to localhost; dedicated PHP-FPM user |
+| API authorization review | Automated: **every** API / portal / admin route must have authentication except an explicit public allow-list (`TenantIsolationSweepTest`) |
+| Tenant isolation penetration tests | Automated sweep: all 15 parameterised portal + API routes (GET and POST actions) called by business A with business B's ids → all 403/404, B's data unchanged; **new routes fail the test until covered** |
+| Database index optimisation | Review of hot paths + migration `2026_12_02_000001_add_performance_indexes` (orders by payment status / creator, pending payments, product listing, activity filter, subscription access check) |
+| Concurrent stock validation | Done in Stage 2 (6-process test) |
+| Subscription expiry scheduler | Hourly; cron line installed by `server-setup.sh`; heartbeat shown on System health |
+| Backup automation | `spatie/laravel-backup` 10.3: daily encrypted (AES-256) ZIP of the database (single-transaction dump, gzip) + `storage/app` + `.env`; retention; verify after creation; health monitor with email alerts; optional off-site S3-compatible copy; database backup before every deploy |
+| **Backup restoration testing** | `php artisan oms:backup-verify-restore` restores the newest backup into `oms_restore_check` and compares every table; weekly + on demand. **Verified locally: 38/38 tables restored with exact row counts** |
+| Error monitoring | Self-hosted **System health** page (Super Admin): DB/migrations, scheduler, backups, last restore test, storage, failed jobs, errors (24 h + list of last 72 h), production-settings check; buttons *Run backup now* / *Test restore*. No external service needed (Sentry can be added later if wanted) |
+| Application logging | Daily logs (14 days), `request_id` on every log line + `X-Request-Id` response header, `tenant_id` + `user_id` context |
+| Activity auditing | Portal sign-in / sign-out / **failed sign-in** logging; **Activity log** screens for owners (own business) and Super Admin (all, filter by business) |
+| Server deployment / SSL / production config | `deploy/scripts/server-setup.sh` (Ubuntu 24.04: packages, firewall, fail2ban, DB + random password, FPM pool, Nginx, Let's Encrypt + renewal, cron), `deploy/scripts/deploy.sh` (backup → maintenance → pull → composer → migrate → caches → FPM reload → up → smoke test), `deploy/nginx/oms.conf`, `deploy/php/oms-fpm-pool.conf`, `backend/.env.production.example`. Config/route/view/event/Filament caching verified locally |
+| Android release signing | Gradle signs with `android/key.properties` (git-ignored) when present; `create-release-key.ps1` creates the keystore outside the repo. **Production builds are HTTPS-only** (verified with aapt2); Wi-Fi HTTP only with `OMS_ALLOW_LAN_HTTP=1` |
+| APK distribution | App releases (Super Admin) → Business Portal *Download app* (authenticated, private storage) |
+| Production smoke tests | `php artisan oms:smoke-test --url=…` (health + PDF/Excel + live endpoints, headers, HTTPS redirect); run by `deploy.sh`. Verified locally against the dev server |
+
+**Documents:** `deployment.md`, `backup-and-recovery.md`, `environment-config.md`, `api-documentation.md`, `guides/admin-user-guide.md`, `guides/business-owner-guide.md`, `guides/android-user-guide.md`.
+
+**Bugs prevented:** `env()` calls outside config files (would silently break after `config:cache` in production) replaced with config lookups.
+
+**Tests:** backend **116 passed (654 assertions)**; app 9 unit tests; Gradle release config verified by building both APK variants and inspecting them.
+
+**Waiting for the client** (cannot be done from this PC):
+1. VPS access + domain (DNS A record) → run `server-setup.sh`, first deploy, smoke test over HTTPS.
+2. Release keystore: the owner runs `create-release-key.ps1` (keeps the passwords).
+3. SMTP account for alerts; optional S3-compatible bucket for off-site backups.
+4. Final Android application ID (currently `com.oms.oms_app`) — it cannot change after the first production install.
 
 ### 2026-12-01 — App 1.0.2 / 1.0.3: invoices and after-sale actions in the app (requested before Stage 3)
 - **1.0.2 Share invoice:** order success and order detail screens download the invoice PDF and open the Android share sheet (WhatsApp, email, print). Shown only with `invoices.view` and the plan feature `invoice`; the API session now includes plan `features`. Packages: `share_plus`, `path_provider`.

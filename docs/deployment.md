@@ -1,0 +1,103 @@
+# Deployment Guide
+
+Target: **one Ubuntu 24.04 LTS VPS** (2 vCPU, 4 GB RAM, 40–80 GB SSD) running Nginx, PHP 8.3-FPM and MySQL 8, with a domain name such as `oms.example.com`. No Docker, Redis or queue workers are required.
+
+```
+Internet ──HTTPS──> Nginx (TLS, rate limit, static files)
+                      └─FastCGI─> PHP 8.3-FPM pool "oms" ──> Laravel (backend/)
+                                                              ├─ MySQL 8 (localhost only)
+                                                              └─ storage/app (invoices, APKs, images)
+cron (every minute) ──> php artisan schedule:run  (subscriptions, backups, restore test, cleanup)
+```
+
+## 1. Before you start
+- A VPS with a public IP and SSH access (root or sudo).
+- A domain with an **A record** pointing to the VPS IP (and AAAA for IPv6 if used).
+- The Git repository reachable from the server (deploy key or HTTPS token).
+- An SMTP account for emails (backup failure alerts, admin password resets).
+- Optional: an S3-compatible bucket for off-site backups.
+
+## 2. One-time server setup
+```bash
+ssh root@your-server
+git clone <repo-url> /tmp/oms && cd /tmp/oms
+export OMS_DOMAIN=oms.example.com OMS_REPO=<repo-url> OMS_ADMIN_EMAIL=you@example.com
+bash deploy/scripts/server-setup.sh
+```
+The script (`deploy/scripts/server-setup.sh`) installs and configures:
+
+| Component | What is configured |
+|---|---|
+| Packages | Nginx, PHP 8.3-FPM + extensions (intl, gd, zip, bcmath, mysql…), MySQL 8, Composer, Certbot |
+| Security | UFW firewall (SSH, 80, 443 only), fail2ban (SSH + Nginx login floods), unattended security upgrades, MySQL bound to 127.0.0.1 |
+| App user | System user `oms` (owns `/var/www/oms`), its own PHP-FPM pool (`deploy/php/oms-fpm-pool.conf`), sudo rights **only** for `systemctl reload php8.3-fpm` |
+| Database | `oms` + `oms_restore_check` databases, `oms` user with a random password saved to `/root/oms-credentials.txt` (root-only) |
+| Web | Nginx site from `deploy/nginx/oms.conf` (HTTP→HTTPS, HSTS via app, 110 MB uploads, hidden files blocked, `.php` other than index blocked, login rate limit) |
+| TLS | Let's Encrypt certificate + automatic renewal (`certbot.timer`) |
+| Scheduler | `* * * * * php artisan schedule:run` for the `oms` user |
+
+## 3. Configure the environment
+```bash
+sudo -u oms cp /var/www/oms/backend/.env.production.example /var/www/oms/backend/.env
+sudo -u oms nano /var/www/oms/backend/.env
+sudo mkdir -p /var/backups/oms && sudo chown oms:www-data /var/backups/oms
+```
+Every variable is explained in [environment-config.md](environment-config.md). The **required** ones: `APP_URL`, `DB_PASSWORD`, `MAIL_*`, `BACKUP_ARCHIVE_PASSWORD`, `SEED_SUPER_ADMIN_EMAIL` and `SEED_SUPER_ADMIN_PASSWORD`.
+
+## 4. First deployment
+```bash
+sudo -u oms bash /var/www/oms/deploy/scripts/deploy.sh --first-run
+```
+This generates the app key, links storage, runs migrations, seeds **platform data only** (plans, permissions, the first Super Admin — never demo data), builds all caches and runs the smoke test.
+
+Then:
+1. Sign in at `https://oms.example.com/admin` with the seeded Super Admin. **Change the password** and remove `SEED_SUPER_ADMIN_PASSWORD` from `.env`.
+2. *Platform settings:* set the default grace period, subscription currency and timezone.
+3. *Plans:* review prices, limits and features.
+4. *App releases:* upload the **signed production APK** (section 7).
+5. Register the first business.
+
+## 5. Deploying updates
+```bash
+sudo -u oms bash /var/www/oms/deploy/scripts/deploy.sh
+```
+Order of steps: **database backup → maintenance mode → git pull → composer (no dev) → migrations → caches → PHP-FPM reload (clears OPcache) → site up → smoke test.** If any step fails, the script stops and the site stays in maintenance mode, showing the error. Fix it and re-run, or roll back (below).
+
+### Rolling back
+```bash
+cd /var/www/oms && git log --oneline -5            # find the previous release
+sudo -u oms git reset --hard <previous-commit>
+sudo -u oms bash deploy/scripts/deploy.sh          # NOTE: deploy.sh pulls origin/main again —
+                                                   # for a rollback, run the steps manually or push a revert commit
+```
+Prefer a **revert commit** on `main` and a normal deploy. Migrations are designed to be additive. If a migration must be undone, restore the pre-deploy backup ([backup-and-recovery.md](backup-and-recovery.md)).
+
+## 6. Verify a deployment
+```bash
+cd /var/www/oms/backend && php artisan oms:smoke-test --url=https://oms.example.com
+```
+It checks: database and migrations, scheduler heartbeat, backups and the last restore test, storage, failed jobs, recent errors, production settings (debug off, HTTPS, secure cookies, no demo mode, backup password), PDF and Excel generation, and the live endpoints (portals, API, invalid-login handling, token requirement, security headers, HTTP→HTTPS redirect). The **Super Admin → Platform → System health** page shows the same checks continuously.
+
+## 7. Android app (production)
+1. **Create the release key once** (on the build PC, by the owner):
+   `powershell -ExecutionPolicy Bypass -File mobile\android\create-release-key.ps1`
+   This creates `%USERPROFILE%\.oms\oms-release.jks` and `mobile\android\key.properties` (git-ignored).
+   **Back up the .jks file and its password.** Without them, the app can never be updated on installed phones.
+2. Increase `version:` in `mobile/pubspec.yaml` (e.g. `1.1.0+5`; the `+N` build number must always increase).
+3. Build for the production HTTPS server (HTTPS-only network policy):
+   ```bash
+   flutter build apk --release --dart-define=API_BASE_URL=https://oms.example.com/api/v1
+   ```
+4. Super Admin → *App releases* → upload `mobile/build/app/outputs/flutter-apk/app-release.apk` with the same version name/code. Every Business Portal offers it under *Download app*.
+
+> Development builds for a phone on the office Wi-Fi use `OMS_ALLOW_LAN_HTTP=1` (allows plain HTTP only to 192.168.1.71 and the emulator). **Never upload such a build to production.**
+
+## 8. Operations checklist
+| When | Task |
+|---|---|
+| Daily (automatic) | Backup 02:00 IST, clean-up, backup health check (email on problems) |
+| Weekly (automatic) | Restore test into `oms_restore_check` (result on System health) |
+| Weekly (manual) | Look at *System health* and the *Activity log* |
+| Monthly | `apt upgrade` window; `composer audit`; review fail2ban bans |
+| Every 3 months | Manual restore drill on a separate machine ([backup-and-recovery.md](backup-and-recovery.md)) |
+| Yearly | Rotate the backup archive password and the SMTP / S3 credentials |

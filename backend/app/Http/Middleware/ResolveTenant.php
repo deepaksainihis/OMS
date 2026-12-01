@@ -37,6 +37,7 @@ class ResolveTenant
         }
 
         TenantContext::set($tenant);
+        \Illuminate\Support\Facades\Log::withContext(['tenant_id' => $tenant->id, 'user_id' => $user->id]);
 
         return $next($request);
     }

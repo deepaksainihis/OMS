@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // private files are only served through authorised controllers
             'throw' => false,
             'report' => false,
         ],
@@ -45,6 +45,25 @@ return [
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
+        ],
+
+        // Backups (spatie/laravel-backup). Kept OUTSIDE storage/app, which is what gets backed up.
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_LOCAL_PATH', storage_path('backups')),
+            'throw' => true,
+        ],
+
+        // Optional off-site copy on any S3-compatible storage (AWS, Backblaze B2, Wasabi, DO Spaces).
+        'backups_offsite' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION', 'us-east-1'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => env('BACKUP_S3_PATH_STYLE', false),
+            'throw' => true,
         ],
 
         's3' => [

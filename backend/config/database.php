@@ -62,6 +62,12 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+            // Backups: consistent InnoDB snapshot without locking tables (orders keep flowing).
+            'dump' => [
+                'useSingleTransaction' => true,
+                'dump_binary_path' => env('DB_DUMP_BINARY_PATH', ''),
+                'timeout' => 900,
+            ],
         ],
 
         'mariadb' => [

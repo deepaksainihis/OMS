@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.jks
 *.keystore
 key.properties
@@ -34,3 +35,8 @@ Thumbs.db
 .idea/
 .vscode/
 *.log
+
+# Backups / restore checks — contain database dumps and .env (never commit)
+backend/storage/backups/
+backend/storage/app/backup-temp/
+backend/storage/app/backup-restore-check/

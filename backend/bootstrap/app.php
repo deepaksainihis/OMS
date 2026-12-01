@@ -24,6 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\RequestContext::class);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
+        // Behind Nginx / a load balancer on the VPS: trust the proxy for HTTPS + client IP.
+        $middleware->trustProxies(at: '127.0.0.1'); // Nginx on the same host; add a load balancer's IP here if one is used
+
         // Unauthenticated web requests go to the right portal's login page (API gets JSON 401).
         $middleware->redirectGuestsTo(fn (Request $request) => match (true) {
             $request->is('api/*') => null,

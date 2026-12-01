@@ -50,3 +50,14 @@ php artisan test              # uses the oms_testing database
 ```
 
 Demo logins are listed in [docs/progress.md](docs/progress.md). They are for local demos only.
+
+## Operations & guides
+| Document | For |
+|---|---|
+| [docs/deployment.md](docs/deployment.md) | Server setup, deploys, SSL, Android release |
+| [docs/backup-and-recovery.md](docs/backup-and-recovery.md) | Backups, restore tests, disaster recovery |
+| [docs/environment-config.md](docs/environment-config.md) | Every `.env` setting |
+| [docs/testing.md](docs/testing.md) | Test strategy and coverage |
+| [docs/guides/admin-user-guide.md](docs/guides/admin-user-guide.md) | Super Admin |
+| [docs/guides/business-owner-guide.md](docs/guides/business-owner-guide.md) | Business owners |
+| [docs/guides/android-user-guide.md](docs/guides/android-user-guide.md) | Employees using the app |

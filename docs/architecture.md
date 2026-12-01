@@ -227,7 +227,7 @@ The APK sends an `Idempotency-Key` header with order submission, so a retry afte
 | `maatwebsite/excel` | Two-sheet order Excel export |
 | `brick/math` 1.0 (ships with Laravel) | Exact decimal arithmetic (pricing, stock) |
 | `phpunit/phpunit` 12 (dev, ships with Laravel) | Automated tests (kept instead of Pest — no extra dependency) |
-| `spatie/laravel-backup` (Stage 3) | DB + storage backups |
+| `spatie/laravel-backup` 10.3 | Encrypted daily DB + file backups, retention, health monitoring (restore verified by `oms:backup-verify-restore`) |
 
 ### Mobile (pub)
 | Package | Purpose |

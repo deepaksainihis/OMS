@@ -14,6 +14,14 @@ return [
     // Shown in both portals while seeded demo data is in use.
     'demo_mode' => env('OMS_DEMO_MODE', false),
 
+    // Production hardening (see docs/environment-config.md).
+    'force_https' => env('OMS_FORCE_HTTPS', false),
+    'admin_allowed_ips' => env('OMS_ADMIN_ALLOWED_IPS', ''),
+
+    // Backups: where the mysql client lives (restore test) and the scratch DB used to verify restores.
+    'mysql_bin_path' => env('OMS_MYSQL_BIN_PATH', ''),
+    'restore_check_database' => env('OMS_RESTORE_CHECK_DATABASE', 'oms_restore_check'),
+
     /*
     | ISO 4217 currencies: code => [name, symbol, minor units (decimal places)].
     | Money is stored as DECIMAL(15,3) and rounded to the currency's minor units.

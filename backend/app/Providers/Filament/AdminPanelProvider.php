@@ -50,6 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => config('oms.demo_mode') ? Blade::render('<x-filament::badge color="warning">DEMO</x-filament::badge>') : '')
             ->middleware([
+                \App\Http\Middleware\RestrictAdminByIp::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
