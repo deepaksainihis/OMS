@@ -15,11 +15,20 @@ Two supported targets:
 ```
 Only `~/oms` and the document root are touched. The first deploy archives whatever was in the document root to `~/oms/docroot-original-<ts>.tar.gz`, and the cPanel MultiPHP handler lines in `.htaccess` are preserved.
 
-### A1. One-time preparation in cPanel
-1. **MultiPHP Manager:** set `oms.sdcreativetech.com` to **PHP 8.3** or newer. Under *Select PHP Version* / *PHP extensions*, enable: `pdo_mysql, mbstring, intl, gd, zip, bcmath, fileinfo, xml, curl, openssl, sodium, exif`.
-2. **MySQL Databases:** create the databases `sdcreati1_oms` and `sdcreati1_omsrestore` (the latter is for the weekly restore test). Then create the user `sdcreati1_oms` with a strong password and grant it **ALL PRIVILEGES** on both databases.
-3. **SSL/TLS Status:** make sure AutoSSL has issued a certificate for `oms.sdcreativetech.com`.
-4. **SSH Access:** shell access must be enabled for the account.
+### A1. One-time preparation in the hosting panel
+Facts checked on the server (2026-12-02):
+- Web server: **LiteSpeed** (reads `.htaccess`), with HTTPS already active.
+- **PHP 8.4** CLI and web, with all required extensions.
+- Database: **MariaDB 11.4**. Laravel's `mysql` driver is used.
+- Tools: composer, git, mysqldump.
+- The home directory is `/var/www/<id>`; `~/public_html` is a **different site and is never touched**.
+- `crontab` is blocked inside the website container, so the scheduler must be added in the panel.
+
+Steps in the panel:
+1. **Databases:** create `sdcreati1_oms` with the user `sdcreati1_oms` *(done)*. For the weekly restore test, also create `sdcreati1_omsrestore` and give the same user ALL privileges on it.
+2. **Cron Jobs**, every minute:
+   `cd /var/www/c4b803a9-a978-4070-9d93-9ed5b662457d/oms/current/backend && /usr/bin/php artisan schedule:run >> /dev/null 2>&1`
+3. **SSL:** already active for `oms.sdcreativetech.com`.
 
 ### A2. Package and upload (build PC)
 ```bash
