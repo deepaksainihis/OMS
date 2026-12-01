@@ -45,7 +45,7 @@ php artisan key:generate
 php artisan migrate:fresh --seed
 
 # 4. Run
-php artisan serve             # http://127.0.0.1:8000/admin  and  /business
+php artisan serve             # http://127.0.0.1:8088/admin  and  /business
 php artisan test              # uses the oms_testing database
 ```
 

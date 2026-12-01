@@ -23,13 +23,13 @@ State management: **Riverpod 3**. HTTP: **dio**. Token storage: **flutter_secure
 # Android emulator → Laravel dev server on the PC (default)
 flutter run
 
-# Physical phone on the same Wi-Fi → start Laravel with: php artisan serve --host=0.0.0.0 --port=8000
-flutter run --dart-define=API_BASE_URL=http://<PC-IP>:8000/api/v1
+# Physical phone on the same Wi-Fi (start-dev.bat serves on 0.0.0.0:8088)
+flutter build apk --release --dart-define=API_BASE_URL=http://192.168.1.71:8088/api/v1
 
 # Release APK (point at the production HTTPS API)
 flutter build apk --release --dart-define=API_BASE_URL=https://<domain>/api/v1
 ```
-Plain HTTP is allowed in **debug builds only** (`android/app/src/debug/AndroidManifest.xml`).
+Plain HTTP is allowed only for the dev hosts 192.168.1.71 and 10.0.2.2 (`android/app/src/main/res/xml/network_security_config.xml`) — **remove before production** (Stage 3). If the PC gets a new Wi-Fi IP, update that file and rebuild.
 
 ## Tests
 ```bash

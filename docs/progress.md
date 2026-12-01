@@ -2,6 +2,12 @@
 
 ## Current stage: **Stage 1D (Android app + API) complete → Stage 1 demo ready for review**
 
+### 2026-12-01 — Phone build for the office Wi-Fi
+- Dev server moved to **port 8088** on all interfaces (`start-dev.bat`). Port 8000 on this PC is used by another local project (`D:\HIPL\fingerprint`), so a phone on 8000 would have reached that project.
+- APK **1.0.1** built with `API_BASE_URL=http://192.168.1.71:8088/api/v1` and published as the active app release (Business Portal → Download app). 1.0.0 (emulator build) was deactivated.
+- Release builds allow plain HTTP only for `192.168.1.71` and `10.0.2.2` (`mobile/android/app/src/main/res/xml/network_security_config.xml`). ⚠️ **Must be removed for production (Stage 3, HTTPS).**
+- If the PC's Wi-Fi IP changes (DHCP), the APK must be rebuilt. Better: reserve 192.168.1.71 for this PC in the router.
+
 ### 2026-12-01 — Stage 1D: REST API + Flutter Android app ✅
 **Change from the original Stage 1 plan:** the app was meant to run on mock data. Because the real order engine already existed, the **real REST API** was built and the app uses it directly (no mock layer). Orders placed in the app appear live in the Business Portal.
 
