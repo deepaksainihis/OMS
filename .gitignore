@@ -1,6 +1,4 @@
 # Secrets — never commit
-.env
-.env.*
 !.env.example
 !.env.production.example
 *.jks
@@ -33,7 +31,6 @@ mobile/android/local.properties
 .DS_Store
 Thumbs.db
 .idea/
-.vscode/
 *.log
 
 # Backups / restore checks — contain database dumps and .env (never commit)
@@ -43,3 +40,5 @@ backend/storage/app/backup-restore-check/
 
 # Release packages
 dist/
+config.bat
+node_modules
