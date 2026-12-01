@@ -99,6 +99,9 @@ class OrderRepository {
 
   Future<Order> get(int id) async => Order.fromJson(await _api.get('/orders/$id') as Map<String, dynamic>);
 
+  /// Invoice PDF bytes (server-rendered from the order's snapshots).
+  Future<List<int>> invoicePdf(int orderId) => _api.getBytes('/orders/$orderId/invoice', query: {'download': 1});
+
   Future<({int todayOrders, String todaySales, String scope, List<Order> recent})> dashboard() async {
     final data = await _api.get('/dashboard') as Map<String, dynamic>;
     return (

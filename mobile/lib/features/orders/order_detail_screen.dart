@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/state_views.dart';
 import '../auth/session_provider.dart';
+import 'invoice_share_button.dart';
 import 'order_tile.dart';
 
 final _orderDetailProvider = FutureProvider.autoDispose.family((ref, int id) => ref.watch(orderRepositoryProvider).get(id));
@@ -21,7 +22,10 @@ class OrderDetailScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(order.value?.orderNumber ?? 'Order')),
+      appBar: AppBar(
+        title: Text(order.value?.orderNumber ?? 'Order'),
+        actions: [if (order.value != null) InvoiceShareButton(order: order.value!)],
+      ),
       body: order.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(error: e, onRetry: () => ref.invalidate(_orderDetailProvider(orderId))),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/widgets/state_views.dart';
 import '../auth/session_provider.dart';
+import '../orders/invoice_share_button.dart';
 
 final _orderProvider = FutureProvider.autoDispose.family((ref, int id) => ref.watch(orderRepositoryProvider).get(id));
 
@@ -44,6 +45,8 @@ class OrderSuccessScreen extends ConsumerWidget {
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
               ),
               const SizedBox(height: 12),
+              InvoiceShareButton(order: o, filled: true),
+              const SizedBox(height: 8),
               OutlinedButton(onPressed: () => context.push('/order/${o.id}'), child: const Text('View order')),
               TextButton(onPressed: () => context.go('/home'), child: const Text('Back to home')),
             ]),

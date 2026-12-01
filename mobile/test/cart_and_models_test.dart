@@ -89,6 +89,21 @@ void main() {
       expect(const ApiException(message: '', code: 'SUBSCRIPTION_EXPIRED').isAccessBlocked, isTrue);
     });
 
+    test('invoice sharing needs both the permission and the plan feature', () {
+      Session session(List<String> perms, Map<String, dynamic> features) => Session.fromJson({
+            'user': {'id': 1, 'name': 'A', 'username': 'a', 'permissions': perms},
+            'business': {'name': 'B', 'code': 'B', 'currency_code': 'INR'},
+            'settings': <String, dynamic>{},
+            'access': {'code': 'OK', 'message': ''},
+            'features': features,
+          });
+
+      expect(session(['invoices.view'], {'invoice': true}).canShareInvoices, isTrue);
+      expect(session(['invoices.view'], {'invoice': false}).canShareInvoices, isFalse);
+      expect(session([], {'invoice': true}).canShareInvoices, isFalse);
+      expect(session(['invoices.view'], {}).canShareInvoices, isFalse);
+    });
+
     test('order quote parses the server response', () {
       final quote = OrderQuote.fromJson({
         'lines': [

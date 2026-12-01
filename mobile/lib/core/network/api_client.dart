@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../config/env.dart';
@@ -44,6 +46,27 @@ class ApiClient {
 
   Future<dynamic> post(String path, {Object? body, Map<String, String>? headers}) =>
       _send(() => _dio.post(path, data: body, options: Options(headers: headers)));
+
+  /// Downloads a binary file (e.g. an invoice PDF). Errors still arrive as the
+  /// JSON envelope and are mapped to [ApiException].
+  Future<List<int>> getBytes(String path, {Map<String, dynamic>? query}) async {
+    try {
+      final response = await _dio.get<List<int>>(path, queryParameters: _clean(query), options: Options(responseType: ResponseType.bytes));
+      return response.data ?? const [];
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is List<int>) {
+        // Decode the JSON error body so the user sees the server's message.
+        try {
+          final decoded = jsonDecode(utf8.decode(data));
+          throw _map(DioException(requestOptions: e.requestOptions, response: Response(requestOptions: e.requestOptions, statusCode: e.response?.statusCode, data: decoded)));
+        } on FormatException {
+          // not JSON — fall through
+        }
+      }
+      throw _map(e);
+    }
+  }
 
   /// Returns the full envelope (for paginated lists that need `meta`).
   Future<Map<String, dynamic>> getEnvelope(String path, {Map<String, dynamic>? query}) async {

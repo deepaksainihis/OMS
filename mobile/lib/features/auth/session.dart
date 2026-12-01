@@ -2,21 +2,29 @@
 /// server (`/auth/me`). The server re-checks every rule; these are only
 /// used to shape the UI.
 class Session {
-  const Session({required this.user, required this.business, required this.settings, required this.access});
+  const Session({required this.user, required this.business, required this.settings, required this.access, this.features = const {}});
 
   final SessionUser user;
   final Business business;
   final BusinessSettings settings;
   final AccessInfo access;
 
+  /// Plan features of the current subscription, e.g. {'invoice': true}.
+  final Map<String, bool> features;
+
   factory Session.fromJson(Map<String, dynamic> json) => Session(
         user: SessionUser.fromJson(json['user'] as Map<String, dynamic>),
         business: Business.fromJson(json['business'] as Map<String, dynamic>),
         settings: BusinessSettings.fromJson(json['settings'] as Map<String, dynamic>),
         access: AccessInfo.fromJson(json['access'] as Map<String, dynamic>),
+        features: ((json['features'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', v == true)),
       );
 
   bool can(String permission) => user.permissions.contains(permission);
+
+  bool hasFeature(String feature) => features[feature] ?? false;
+
+  bool get canShareInvoices => can('invoices.view') && hasFeature('invoice');
 
   String money(String? amount) => business.formatMoney(amount);
 }

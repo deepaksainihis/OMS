@@ -61,6 +61,8 @@ class SessionResource extends JsonResource
                     'message' => $decision->message,
                     'grace_days_left' => $decision->graceDaysLeft(),
                 ],
+                // Plan features of the current subscription (UI hints only; enforced server-side).
+                'features' => (object) ($decision->subscription?->plan_snapshot['features'] ?? []),
             ];
         });
     }

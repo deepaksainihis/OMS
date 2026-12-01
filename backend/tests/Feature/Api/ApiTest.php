@@ -85,6 +85,7 @@ class ApiTest extends TestCase
                 ->assertJsonPath('data.business.code', 'ALPHA')
                 ->assertJsonPath('data.business.currency_code', 'INR')
                 ->assertJsonPath('data.user.is_owner', true)
+                ->assertJsonPath('data.features.invoice', true)
                 ->assertJsonStructure(['data' => ['token', 'expires_at', 'user' => ['permissions'], 'settings' => ['units'], 'access' => ['code']]]);
         }
     }
