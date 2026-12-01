@@ -174,6 +174,49 @@ final class OrderActions
                 'Order cancelled')));
     }
 
+    public static function downloadInvoice(): Action
+    {
+        return Action::make('downloadInvoice')
+            ->label('Invoice PDF')
+            ->icon(Heroicon::OutlinedDocumentArrowDown)
+            ->color('gray')
+            ->visible(fn () => self::user()->can('invoices.view') && app(\App\Services\Orders\InvoiceService::class)->featureEnabled())
+            ->url(fn (Order $record) => route('business.orders.invoice', ['order' => $record->id]), shouldOpenInNewTab: true);
+    }
+
+    /** Two-sheet Excel export (order summary + items) for a date range, respecting "own orders only". */
+    public static function exportOrders(): Action
+    {
+        return Action::make('exportOrders')
+            ->label('Export to Excel')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->color('gray')
+            ->visible(fn () => self::user()->can('orders.export')
+                && app(\App\Services\PlanLimitService::class)->hasFeature(\App\Tenancy\TenantContext::tenant(), 'excel_export'))
+            ->schema([
+                DatePicker::make('from')->default(now()->startOfMonth())->required(),
+                DatePicker::make('until')->default(now())->required()->afterOrEqual('from'),
+                Select::make('status')->label('Order status')->options(OrderStatus::class)->placeholder('All (incl. cancelled)'),
+            ])
+            ->action(function (array $data) {
+                $tz = \App\Tenancy\TenantContext::tenant()->timezone ?? \App\Models\PlatformSetting::get('platform_timezone', 'UTC');
+                $from = \Carbon\CarbonImmutable::parse($data['from'], $tz)->startOfDay()->utc();
+                $until = \Carbon\CarbonImmutable::parse($data['until'], $tz)->endOfDay()->utc();
+                $status = $data['status'] instanceof OrderStatus ? $data['status']->value : $data['status'];
+
+                $query = OrderResource::scopeVisibleOrders(Order::query())
+                    ->whereBetween('created_at', [$from, $until])
+                    ->when($status, fn ($q) => $q->where('order_status', $status));
+
+                app(\App\Services\ActivityLogger::class)->log('orders.exported', null, ['from' => $data['from'], 'until' => $data['until']]);
+
+                return \Maatwebsite\Excel\Facades\Excel::download(
+                    new \App\Exports\OrdersExport($query, $tz),
+                    'orders-'.\App\Tenancy\TenantContext::tenant()->business_code.'-'.$data['from'].'-to-'.$data['until'].'.xlsx',
+                );
+            });
+    }
+
     public static function settleCheque(bool $cleared): Action
     {
         return self::reload(Action::make($cleared ? 'chequeCleared' : 'chequeBounced')

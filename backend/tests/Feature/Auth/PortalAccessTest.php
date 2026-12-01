@@ -97,6 +97,29 @@ class PortalAccessTest extends TestCase
             ->assertRedirect('/admin/login');
     }
 
+    public function test_super_admin_login_form_accepts_only_platform_users(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $admin = $this->superAdmin();
+        $owner = $this->ownerOf($this->createTenant('SHOPA'));
+
+        Livewire::test(\Filament\Auth\Pages\Login::class)
+            ->set('data.email', $admin->email)->set('data.password', 'wrong-password')
+            ->call('authenticate')->assertHasErrors(['data.email']);
+        $this->assertGuest('platform');
+
+        // A business owner's email is not a platform account.
+        Livewire::test(\Filament\Auth\Pages\Login::class)
+            ->set('data.email', $owner->email)->set('data.password', 'secret-pass')
+            ->call('authenticate')->assertHasErrors(['data.email']);
+        $this->assertGuest('platform');
+
+        Livewire::test(\Filament\Auth\Pages\Login::class)
+            ->set('data.email', $admin->email)->set('data.password', 'secret-pass')
+            ->call('authenticate')->assertHasNoErrors();
+        $this->assertAuthenticatedAs($admin, 'platform');
+    }
+
     public function test_super_admin_reaches_admin_portal_but_not_business_portal(): void
     {
         $this->actingAs($this->superAdmin(), 'platform')->get('/admin')->assertOk();

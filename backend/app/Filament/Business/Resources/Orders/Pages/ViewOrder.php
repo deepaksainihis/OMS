@@ -18,6 +18,7 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            OrderActions::downloadInvoice(),
             OrderActions::recordPayment(),
             OrderActions::returnItems(),
             OrderActions::cancel(),

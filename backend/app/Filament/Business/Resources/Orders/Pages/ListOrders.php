@@ -13,6 +13,11 @@ class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return [\App\Filament\Business\Resources\Orders\OrderActions::exportOrders()];
+    }
+
     public function getTabs(): array
     {
         return [

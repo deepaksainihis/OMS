@@ -58,6 +58,7 @@ Session payload: `user {id, name, username, mobile, email, is_owner, is_guest, r
 | POST | `/orders` | orders.create (+ orders.apply_discount for discounts, payments.create for payments) | Header `Idempotency-Key` (8–64 chars) makes retries safe |
 | GET | `/orders?from=&to=&status=&search=&page=` | orders.view_all / orders.view_own | Own orders only without view_all |
 | GET | `/orders/{id}` | same | Items, payments, balance due |
+| GET | `/orders/{id}/invoice` | invoices.view + plan feature `invoice` | PDF (inline; `?download=1` for attachment). 404 for orders the user may not see |
 
 Cart / order body — **inputs only**; any price or total sent is ignored:
 ```json

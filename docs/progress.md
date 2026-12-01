@@ -1,6 +1,30 @@
 # Progress Log
 
-## Current stage: **Stage 1D (Android app + API) complete → Stage 1 demo ready for review**
+## Current stage: **Stage 2 complete → awaiting review before Stage 3 (production readiness)**
+
+Stage 1 demo **approved** by the client on 2026-12-01.
+
+### 2026-12-01 — Stage 2: functional backend completion ✅
+Most of Stage 2 (real database, tenancy, subscriptions, order engine, REST API, Flutter on the real API) was already built during Stage 1. This stage added the rest.
+
+**New dependencies** (already listed in `architecture.md`): `barryvdh/laravel-dompdf` 3.1 (dompdf 3.1), `maatwebsite/excel` 4.0 (PhpSpreadsheet 5).
+
+| Feature | Details |
+|---|---|
+| **Invoices** (plan feature `invoice`) | Issued automatically at order placement: own number `INV-YYYY-NNNNNN`, frozen business snapshot (name, address, GSTIN/VAT no., footer) + customer snapshot. PDF (A4, ~28 KB with font subsetting): TAX INVOICE / INVOICE, HSN, per-line discount/taxable/tax, tax summary per rate (CGST+SGST or IGST, or VAT), round-off, amount in words (Indian lakh/crore for INR), payment status & payments, CANCELLED watermark. Download: order page **Invoice PDF** (`/business/orders/{id}/invoice`) and API `GET /api/v1/orders/{id}/invoice` (`?download=1` for attachment). Same isolation as orders (other business / other employee → 404) |
+| **Excel export** (plan feature `excel_export`, permission `orders.export`) | Orders list → **Export to Excel**: date range + status. Sheet 1 *Order Summary*, sheet 2 *Order Items* (spec §4B columns + currency, returned, paid). Sales employees export only their own orders |
+| **Product import / export** (plan feature `product_import`) | Products → **Import / Export**: template download, export all (same layout), import .xlsx/.csv matched by SKU. New SKUs are created with opening stock in the ledger; existing ones are updated (**stock never changed by import**); categories auto-created; tax must exist; barcodes unique; **all-or-nothing** with per-row error messages; plan product limit checked for the whole file; max 2000 rows |
+| **Reports** (permission `reports.view`) | Sales → **Reports**: period presets / custom range in the business timezone. Net sales, orders, cancelled, tax, discounts, returns, collected, outstanding; by day, by employee, top products, **tax summary per rate (GST)**, payments by method; **Download Excel** (6 sheets) |
+| **Concurrency** | Verified with 6 parallel PHP processes buying the last 3 units: exactly 3 orders, stock 0, ledger consistent |
+
+**Bug fixed (found by the concurrency test):** simultaneous *first* orders of the year failed while creating the numbering row (MySQL REPEATABLE READ snapshot hid the winner's row from `createOrFirst`). Now INSERT IGNORE + locking read.
+
+**Tests:** **109 passed, 571 assertions** (MySQL). New: invoices (6), export/import (5), reports (2), concurrency (1, stable over repeated runs), super admin login form (1). Full matrix in `docs/testing.md`.
+
+**Not done / proposals for later**
+- Invoice download/share inside the Android app (the API endpoint exists; needs `share_plus`/`path_provider` packages).
+- Credit notes for returns (returns are shown on the invoice's paid/balance lines and in reports; a separate GST credit note document is not generated).
+- Queued (background) exports for very large date ranges. Exports are synchronous today, which is fine for typical shop volumes.
 
 ### 2026-12-01 — Phone build for the office Wi-Fi
 - Dev server moved to **port 8088** on all interfaces (`start-dev.bat`). Port 8000 on this PC is used by another local project (`D:\HIPL\fingerprint`), so a phone on 8000 would have reached that project.

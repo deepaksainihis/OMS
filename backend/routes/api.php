@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Middleware\EnsureTenantAccess;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +43,7 @@ Route::prefix('v1')->name('api.')->group(function () {
             Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
             Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
             Route::get('orders/{id}', [OrderController::class, 'show'])->whereNumber('id')->name('orders.show');
+            Route::get('orders/{order}/invoice', InvoiceController::class)->whereNumber('order')->name('orders.invoice');
         });
     });
 });

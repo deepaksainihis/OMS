@@ -131,6 +131,12 @@ class OrderService
                 $this->payments->record($order, $payment, $by);
             }
 
+            // Invoice number + business/customer snapshot are fixed at the moment of sale.
+            $invoices = app(InvoiceService::class);
+            if ($invoices->featureEnabled()) {
+                $invoices->issue($order);
+            }
+
             return $order;
         });
 

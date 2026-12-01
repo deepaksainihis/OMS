@@ -131,7 +131,7 @@ class OrderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['creator']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['creator', 'invoice']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('order_number')->label('Order #')->searchable()->sortable()->weight('medium'),
@@ -147,6 +147,7 @@ class OrderResource extends Resource
                     ->formatStateUsing(fn ($state, Order $record) => Money::format($state, $record->currency_code)),
                 TextColumn::make('payment_status')->label('Payment')->badge(),
                 TextColumn::make('order_status')->label('Status')->badge(),
+                TextColumn::make('invoice.invoice_number')->label('Invoice')->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 Filter::make('date')
