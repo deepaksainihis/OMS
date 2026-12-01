@@ -19,5 +19,5 @@ fi
 
 SHA="$(git rev-parse --short HEAD)"
 mkdir -p dist
-git archive --format=tar.gz -o "dist/oms-$SHA.tar.gz" HEAD backend deploy
+git -c core.autocrlf=false -c core.eol=lf archive --format=tar.gz -o "dist/oms-$SHA.tar.gz" HEAD backend deploy
 echo "dist/oms-$SHA.tar.gz ($(du -h "dist/oms-$SHA.tar.gz" | cut -f1))"
