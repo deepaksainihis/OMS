@@ -1,6 +1,32 @@
 # Progress Log
 
-## Current stage: **Stage 1C (Business Portal) complete → next: Stage 1D (Android app + API)**
+## Current stage: **Stage 1D (Android app + API) complete → Stage 1 demo ready for review**
+
+### 2026-12-01 — Stage 1D: REST API + Flutter Android app ✅
+**Change from the original Stage 1 plan:** the app was meant to run on mock data. Because the real order engine already existed, the **real REST API** was built and the app uses it directly (no mock layer). Orders placed in the app appear live in the Business Portal.
+
+**REST API v1** (`docs/api-documentation.md`): token login (business code + username / mobile / email, or guest PIN; tokens expire after 30 days, guests at end of day), session payload (permissions, currency, tax mode, discount limits, access state), dashboard, categories, product search, barcode/SKU lookup, customers (list/add), cart quote, place order (Idempotency-Key), order history and detail. Standard envelope and stable `error_code`s; login and API rate limits; `/auth/me` stays available while a business is blocked so the app can explain why.
+
+**Flutter app** (`mobile/`, Flutter 3.50 / Dart 3.14, Riverpod 3, dio, go_router, flutter_secure_storage, mobile_scanner):
+- Login (employee / guest tabs, remembered business code, "forgot password" guidance), splash with offline retry, blocked screen (suspended / unpaid / expired), grace banner.
+- Home (today's orders and sales, own or all by permission; quick New order / Scan), Sell (search by name/SKU/barcode, category chips, stock and low-stock hints), scanner (camera + torch + manual code entry), add-to-cart sheet (decimal quantities for kg/l, stock check).
+- Cart: quantity steppers, item and order discounts (only with `orders.apply_discount`, % limits shown), customer picker (search, walk-in, add new with state for IGST), **live server quote** with CGST/SGST/IGST/VAT and round-off.
+- Checkout: line summary, split payments (cash / cheque with number + bank + date / online with channel + reference), pay later, guest name, notes, place order with a per-checkout idempotency key (retry-safe), success screen with the server order number.
+- Order history (paged) and order detail (items, tax breakdown, payments, balance due).
+- 401 → back to login; 403 access codes → blocked screen; network errors show retry states.
+
+**Build:** `flutter build apk --release` → `mobile/build/app/outputs/flutter-apk/app-release.apk` (67.7 MB universal; signed with the debug key until Stage 3). Registered as app release 1.0.0 in the demo database (Business Portal → Download app). It targets the **emulator** URL `http://10.0.2.2:8000/api/v1`; for a physical phone rebuild with `--dart-define=API_BASE_URL=http://<PC-IP>:8000/api/v1` and run the server with `--host=0.0.0.0`.
+- NDK pinned to the installed 27.1 (`android/app/build.gradle.kts`). Plugins request 28.2; NDKs are backward compatible and the build succeeds with a warning. Install NDK 28.2 later via Android Studio if desired.
+- `kotlin.incremental=false` (Windows cross-drive Kotlin cache bug).
+
+**Fixes found by tests:** new orders without payments lacked zeroed totals in memory (500 in the API); quote keys are now snake_case.
+
+**Tests:** backend **94 passed (483 assertions)**, including 10 API tests: login variants, generic failures, identifiers per business, inactive and blocked businesses, suspension of live tokens, token expiry and revocation, guest PIN, cross-business isolation (product/barcode/order/customer 404, forged tenant_id ignored), server pricing, idempotency, error envelope, and permissions plus own-orders scope. Flutter: `flutter analyze` (no errors or warnings) + 7 unit tests (cart merging, request body has inputs only, money formatting per currency, access codes, quote parsing).
+
+**Not done / deferred**
+- Widget/integration tests on a device or emulator (no emulator available in this session).
+- Offline order queue (not in scope; the app requires connectivity and retries safely).
+- Release signing, app icon and splash branding → Stage 3.
 
 ### 2026-12-01 — Stage 1C: Business Portal ✅
 **Order engine (shared by the portal and the upcoming API/APK)**

@@ -25,7 +25,7 @@ class ProductResource extends JsonResource
             'stock' => (string) $this->stock,
             'low_stock' => (float) $this->stock <= (float) $this->minimum_stock,
             'barcodes' => $this->whenLoaded('barcodes', fn () => $this->barcodes->pluck('barcode')->all()),
-            'image_url' => $this->image ? Storage::disk('public')->url($this->image) : null,
+            'image_url' => $this->image ? asset('storage/'.$this->image) : null, // host of the request (works from emulators / LAN)
         ];
     }
 }
