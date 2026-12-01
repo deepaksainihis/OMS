@@ -55,6 +55,20 @@ The script:
 
 Then follow the checklist in section 4 below (change the Super Admin password, platform settings, plans, upload the APK).
 
+### A3b. Android releases: built and published automatically
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\scripts\release-apk.ps1                       # next patch version
+powershell -ExecutionPolicy Bypass -File deploy\scripts\release-apk.ps1 -VersionName 1.1.0 -Notes "New reports"
+```
+The script:
+1. Bumps the version in `pubspec.yaml`.
+2. Builds the APK for `https://oms.sdcreativetech.com`.
+3. **Refuses** to continue if the APK is debug-signed, has the wrong package or version code, or allows plain HTTP.
+4. Copies it to the server and runs `php artisan oms:publish-apk`, which stores it privately and makes it the active release.
+5. Keeps a copy in `dist\` and commits the version bump.
+
+There is no manual upload in *App releases*; the page just lists what was published. If any step fails, the version bump is undone and nothing is published.
+
 ### A4. Updates and rollback
 ```bash
 bash ~/oms/uploads/cpanel-deploy.sh ~/oms/uploads/oms-<new-commit>.tar.gz   # backup → maintenance → migrate → switch → smoke test

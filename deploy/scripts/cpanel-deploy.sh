@@ -172,6 +172,7 @@ find "$APP_HOME/shared/storage/app/public" -type d -exec chmod 755 {} + -o -type
 log "Activating release $TS"
 ln -sfn "$REL" "$APP_HOME/current.tmp" && mv -Tf "$APP_HOME/current.tmp" "$APP_HOME/current"
 cp "$REL/deploy/cpanel/index.php" "$DOCROOT/index.php.new" && mv -f "$DOCROOT/index.php.new" "$DOCROOT/index.php"
+cp "$REL/deploy/scripts/cpanel-deploy.sh" "$APP_HOME/cpanel-deploy.sh" && chmod 700 "$APP_HOME/cpanel-deploy.sh"   # keep the runner up to date
 chmod 644 "$DOCROOT/index.php" "$DOCROOT/.htaccess" "$DOCROOT/.user.ini"
 
 # --- Scheduler (cron) — only our own line is added/replaced -------------------------------------

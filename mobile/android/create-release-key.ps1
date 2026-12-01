@@ -24,7 +24,7 @@ New-Item -ItemType Directory -Force $dir | Out-Null
 
 Write-Host "Creating $store — choose a strong password and remember it." -ForegroundColor Green
 & $keytool -genkeypair -v -keystore $store -alias $alias -keyalg RSA -keysize 4096 -validity 10000 `
-    -dname "CN=OMS, OU=Mobile, O=OMS, C=IN"
+    -dname "CN=OMS, OU=Mobile, O=SD Creative Tech, C=IN"
 if ($LASTEXITCODE -ne 0) { throw 'keytool failed' }
 
 $pw = Read-Host 'Re-enter the keystore password (written to key.properties, which is git-ignored)' -AsSecureString
