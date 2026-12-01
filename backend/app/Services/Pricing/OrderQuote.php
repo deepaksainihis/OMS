@@ -25,8 +25,11 @@ final class OrderQuote
         public readonly bool $interState,
     ) {}
 
+    /** API shape (snake_case, like every other response). */
     public function toArray(): array
     {
-        return get_object_vars($this);
+        return collect(get_object_vars($this))
+            ->mapWithKeys(fn ($value, string $key) => [\Illuminate\Support\Str::snake($key) => $value])
+            ->all();
     }
 }

@@ -107,6 +107,9 @@ class OrderService
                 'igst_total' => $quote->igstTotal,
                 'round_off' => $quote->roundOff,
                 'total_amount' => $quote->totalAmount,
+                'paid_total' => '0',
+                'refunded_total' => '0',
+                'returned_total' => '0',
                 'payment_status' => OrderPaymentStatus::Unpaid,
                 'order_status' => OrderStatus::Confirmed,
                 'guest_name' => $by->is_guest ? trim((string) $input['guest_name']) : null,
@@ -133,7 +136,7 @@ class OrderService
 
         $this->logger->log('order.created', $order, ['total' => $order->total_amount], actor: $by);
 
-        return $order->load('items');
+        return $order->refresh()->load('items');
     }
 
     /**
