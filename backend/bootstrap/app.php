@@ -2,6 +2,8 @@
 
 use App\Exceptions\DomainException;
 use App\Http\Api\ApiResponse;
+use App\Http\Middleware\RequestContext;
+use App\Http\Middleware\SecurityHeaders;
 use App\Tenancy\Exceptions\CrossTenantWriteException;
 use App\Tenancy\Exceptions\MissingTenantContextException;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -24,8 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->prepend(\App\Http\Middleware\RequestContext::class);
-        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->prepend(RequestContext::class);
+        $middleware->append(SecurityHeaders::class);
 
         // Behind Nginx / a load balancer on the VPS: trust the proxy for HTTPS + client IP.
         $middleware->trustProxies(at: '127.0.0.1'); // Nginx on the same host; add a load balancer's IP here if one is used
@@ -41,6 +43,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Business-rule outcomes (wrong password, insufficient stock …) are expected, already
+        // shown to the user and audited in activity_logs; they are not application errors.
+        $exceptions->dontReport(DomainException::class);
 
         // API: every error uses the standard envelope with a stable error_code.
         $api = fn (Request $request) => $request->is('api/*');

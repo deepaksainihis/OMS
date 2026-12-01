@@ -16,7 +16,8 @@ final class ActivityLogTable
     public static function configure(Table $table, bool $platform): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $q) => $q->with(['user', 'platformUser'] + ($platform ? ['tenant'] : [])))
+            // Filament injects closure arguments BY NAME: it must be $query.
+            ->modifyQueryUsing(fn (Builder $query) => $query->with($platform ? ['user', 'platformUser', 'tenant'] : ['user', 'platformUser']))
             ->defaultSort('id', 'desc')
             ->columns(array_values(array_filter([
                 TextColumn::make('created_at')->label('When')->dateTime()->sortable(),
@@ -37,7 +38,7 @@ final class ActivityLogTable
                 $platform ? SelectFilter::make('tenant_id')->label('Business')->relationship('tenant', 'business_name')->searchable() : null,
                 Filter::make('date')
                     ->schema([DatePicker::make('from'), DatePicker::make('until')])
-                    ->query(fn (Builder $q, array $data) => $q
+                    ->query(fn (Builder $query, array $data) => $query
                         ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
                         ->when($data['until'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
             ])));

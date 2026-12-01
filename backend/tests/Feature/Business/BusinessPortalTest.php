@@ -14,14 +14,16 @@ use App\Models\Customer;
 use App\Models\InventoryTransaction;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\SubscriptionPlan;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use App\Services\InventoryService;
 use App\Services\Orders\OrderService;
 use App\Tenancy\TenantContext;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesTenants;
@@ -81,6 +83,7 @@ class BusinessPortalTest extends TestCase
         $order = $this->order($this->tenant, $this->owner, $product);
         $customer = TenantContext::runAs($this->tenant, fn () => Customer::query()->first());
         $employee = $this->employee($this->tenant, 'ravi', 'sales_employee');
+        app(ActivityLogger::class)->log('auth.login.web', tenantId: $this->tenant->id, actor: $this->owner);
         $this->actingAs($this->owner, 'web');
 
         foreach ([
@@ -90,6 +93,7 @@ class BusinessPortalTest extends TestCase
             '/business/orders', "/business/orders/{$order->id}",
             '/business/employees', '/business/employees/create', "/business/employees/{$employee->id}/edit", '/business/roles',
             '/business/tax-rates', '/business/settings', '/business/subscription', '/business/download-app',
+            '/business/activity-log', '/business/reports',
         ] as $url) {
             $this->get($url)->assertOk();
         }
@@ -157,7 +161,7 @@ class BusinessPortalTest extends TestCase
             ->assertHasFormErrors(['sku' => 'unique']);
 
         // Plan limit (from the subscription snapshot) blocks the next active product.
-        TenantContext::bypass(fn () => \App\Models\Subscription::query()->where('tenant_id', $this->tenant->id)->update(['plan_snapshot->product_limit' => 1]));
+        TenantContext::bypass(fn () => Subscription::query()->where('tenant_id', $this->tenant->id)->update(['plan_snapshot->product_limit' => 1]));
         Livewire::test(CreateProduct::class)
             ->fillForm(['name' => 'Over limit', 'sku' => 'OVER-1', 'unit' => 'pcs', 'selling_price' => '1', 'status' => 'active'])
             ->call('create');
@@ -233,7 +237,7 @@ class BusinessPortalTest extends TestCase
         $this->assertSame('USD', $this->tenant->refresh()->currency_code);
         $this->assertNotNull($this->tenant->setup_completed_at);
         $guest = User::query()->where('is_guest', true)->sole();
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('4321', $guest->pin));
+        $this->assertTrue(Hash::check('4321', $guest->pin));
         $this->assertTrue($guest->hasRole('guest'));
 
         // After the first order the currency can no longer change.

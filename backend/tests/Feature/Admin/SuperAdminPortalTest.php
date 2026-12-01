@@ -15,9 +15,10 @@ use App\Filament\Admin\Resources\Tenants\Pages\ViewTenant;
 use App\Models\PlatformSetting;
 use App\Models\PlatformUser;
 use App\Models\Subscription;
-use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
+use App\Services\ActivityLogger;
+use App\Services\SubscriptionService;
 use App\Tenancy\TenantContext;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,12 +43,15 @@ class SuperAdminPortalTest extends TestCase
         $tenant = $this->createTenant('PAGES');
         $subscription = TenantContext::bypass(fn () => Subscription::query()->where('tenant_id', $tenant->id)->first());
         $plan = SubscriptionPlan::query()->first();
+        // A platform-level row (tenant_id null), exactly as the first production login created.
+        app(ActivityLogger::class)->log('auth.login.platform', actor: $this->superAdmin());
 
         foreach ([
             '/admin', '/admin/businesses', '/admin/businesses/create', "/admin/businesses/{$tenant->id}", "/admin/businesses/{$tenant->id}/edit",
             '/admin/subscription-plans', '/admin/subscription-plans/create', "/admin/subscription-plans/{$plan->id}",
             '/admin/subscriptions', "/admin/subscriptions/{$subscription->id}",
             '/admin/payments', '/admin/payments/create', '/admin/platform-settings', '/admin/app-releases',
+            '/admin/activity-log', '/admin/system-health',
         ] as $url) {
             $this->get($url)->assertOk();
         }
@@ -89,7 +93,7 @@ class SuperAdminPortalTest extends TestCase
     {
         $tenant = $this->createTenant('APPRV', activate: false);
         $subscription = TenantContext::bypass(fn () => Subscription::query()->where('tenant_id', $tenant->id)->sole());
-        $payment = app(\App\Services\SubscriptionService::class)->recordPayment($subscription,
+        $payment = app(SubscriptionService::class)->recordPayment($subscription,
             ['amount' => '999', 'payment_method' => 'upi', 'payment_reference' => 'UPI-1', 'payment_date' => now()->toDateString()], $this->superAdmin());
 
         Livewire::test(ListSubscriptionPayments::class)
@@ -106,7 +110,7 @@ class SuperAdminPortalTest extends TestCase
         $support = PlatformUser::query()->create(['name' => 'Support', 'email' => 'sup@test.local', 'password' => 'x', 'role' => PlatformRole::Admin, 'status' => RecordStatus::Active]);
         $tenant = $this->createTenant('SUPP', activate: false);
         $subscription = TenantContext::bypass(fn () => Subscription::query()->where('tenant_id', $tenant->id)->sole());
-        $payment = app(\App\Services\SubscriptionService::class)->recordPayment($subscription,
+        $payment = app(SubscriptionService::class)->recordPayment($subscription,
             ['amount' => '999', 'payment_method' => 'cash', 'payment_date' => now()->toDateString()], $support);
 
         $this->actingAs($support, 'platform');
