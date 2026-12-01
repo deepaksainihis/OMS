@@ -82,8 +82,8 @@ try {
     $certs = (& $apksigner verify --print-certs $apk) -join "`n"
     if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed' }
     if ($certs -match 'CN=Android Debug') { throw 'APK is signed with the DEBUG key - refusing to publish.' }
-    $res = (& $aapt2 dump resources $apk | Select-String -Pattern "xml/network_security_config$" -Context 0,2 | Out-String)
-    if ($res -notmatch "(file) (res/S+.xml)") { throw "network_security_config not found in the APK" }
+    $res = (& $aapt2 dump resources $apk | Select-String -Pattern 'xml/network_security_config$' -Context 0,2 | Out-String)
+    if ($res -notmatch '\(file\) (res/\S+\.xml)') { throw 'network_security_config not found in the APK' }
     $nsc = (& $aapt2 dump xmltree $apk --file $Matches[1]) -join "`n"
     if ($nsc -notmatch "cleartextTrafficPermitted") { throw "Could not read the network security config" }
     if ($nsc -match 'cleartextTrafficPermitted=true' -or $nsc -match 'domain-config') { throw 'APK allows plain HTTP - refusing to publish.' }
